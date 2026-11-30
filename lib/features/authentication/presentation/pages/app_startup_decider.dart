@@ -11,7 +11,6 @@ import '../../../../core/services/device/device_info_service.dart';
 import '../../../../core/widget/loading_widget.dart';
 import '../../../dashboard/presentation/pages/tv_webview_screen.dart';
 import 'tv_login_screen.dart';
-import '../../../../core/services/device/accessibility_service.dart';
 import 'device_setup_prompt_screen.dart';
 
 class AppStartupDecider extends StatefulWidget {
@@ -67,29 +66,26 @@ class _AppStartupDeciderState extends State<AppStartupDecider> with WidgetsBindi
 
       // 3. Paid Mode: Check USB Debugging and perform silent background setup via ADB
       if (!kIsWeb && Platform.isAndroid) {
-        final bool isSetupSkipped = SharedPrefs.getBool('device_setup_skipped') ?? false;
-        if (!isSetupSkipped) {
-          final bool isUsbDebugOn = await _channel.invokeMethod<bool>('isUsbDebuggingEnabled') ?? false;
-          if (isUsbDebugOn) {
-            // Already enabled: Auto-configure background accessibility and launcher via local ADB
-            if (mounted) {
-              setState(() {
-                _statusMessage = 'Optimizing TV system setup...';
-                _needsDeviceSetup = false;
-              });
-            }
-            try {
-              await _channel.invokeMethod('autoConfigureSystemViaAdb');
-            } catch (_) {}
-          } else {
-            // Show new clean setup prompt (replacing old step 2 screens)
-            if (mounted) {
-              setState(() {
-                _needsDeviceSetup = true;
-              });
-            }
-            return;
+        final bool isUsbDebugOn = await _channel.invokeMethod<bool>('isUsbDebuggingEnabled') ?? false;
+        if (isUsbDebugOn) {
+          // Already enabled: Auto-configure background accessibility and launcher via local ADB
+          if (mounted) {
+            setState(() {
+              _statusMessage = 'Optimizing TV system setup...';
+              _needsDeviceSetup = false;
+            });
           }
+          try {
+            await _channel.invokeMethod('autoConfigureSystemViaAdb');
+          } catch (_) {}
+        } else {
+          // Show new clean setup prompt (must enable to proceed)
+          if (mounted) {
+            setState(() {
+              _needsDeviceSetup = true;
+            });
+          }
+          return;
         }
       }
 
@@ -184,15 +180,6 @@ class _AppStartupDeciderState extends State<AppStartupDecider> with WidgetsBindi
             try {
               await _channel.invokeMethod('openSettings');
             } catch (_) {}
-          }
-        },
-        onSkip: () async {
-          await SharedPrefs.setBool('device_setup_skipped', true);
-          if (mounted) {
-            setState(() {
-              _needsDeviceSetup = false;
-            });
-            _decideStartupFlow();
           }
         },
       );

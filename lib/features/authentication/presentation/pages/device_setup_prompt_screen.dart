@@ -1,17 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import '../../../../core/widget/tv_focusable.dart';
 import '../../../../core/widget/tv_network_status_header.dart';
 import '../../../../core/utils/ui_spacer.dart';
 
 class DeviceSetupPromptScreen extends StatefulWidget {
   final VoidCallback onOpenSettings;
-  final VoidCallback onSkip;
 
   const DeviceSetupPromptScreen({
     Key? key,
     required this.onOpenSettings,
-    required this.onSkip,
   }) : super(key: key);
 
   @override
@@ -20,38 +17,10 @@ class DeviceSetupPromptScreen extends StatefulWidget {
 
 class _DeviceSetupPromptScreenState extends State<DeviceSetupPromptScreen> {
   final FocusNode _openSettingsFocus = FocusNode();
-  final FocusNode _skipFocus = FocusNode();
-
-  @override
-  void initState() {
-    super.initState();
-    _openSettingsFocus.onKeyEvent = (node, event) {
-      if (event is KeyDownEvent) {
-        if (event.logicalKey == LogicalKeyboardKey.arrowDown ||
-            event.logicalKey == LogicalKeyboardKey.arrowRight) {
-          _skipFocus.requestFocus();
-          return KeyEventResult.handled;
-        }
-      }
-      return KeyEventResult.ignored;
-    };
-
-    _skipFocus.onKeyEvent = (node, event) {
-      if (event is KeyDownEvent) {
-        if (event.logicalKey == LogicalKeyboardKey.arrowUp ||
-            event.logicalKey == LogicalKeyboardKey.arrowLeft) {
-          _openSettingsFocus.requestFocus();
-          return KeyEventResult.handled;
-        }
-      }
-      return KeyEventResult.ignored;
-    };
-  }
 
   @override
   void dispose() {
     _openSettingsFocus.dispose();
-    _skipFocus.dispose();
     super.dispose();
   }
 
@@ -220,82 +189,47 @@ class _DeviceSetupPromptScreenState extends State<DeviceSetupPromptScreen> {
                     ),
                     UiSpacer.vSpace(24),
 
-                    // Action Buttons
-                    Row(
-                      children: [
-                        // Primary: Open Settings
-                        Expanded(
-                          flex: 3,
-                          child: TvFocusable(
-                            focusNode: _openSettingsFocus,
-                            autofocus: true,
-                            scaleFactor: 1.04,
-                            onTap: widget.onOpenSettings,
-                            child: Container(
-                              height: 48,
-                              alignment: Alignment.center,
-                              decoration: BoxDecoration(
-                                gradient: const LinearGradient(
-                                  colors: [Color(0xFFF59E0B), Color(0xFFD97706)],
-                                ),
-                                borderRadius: BorderRadius.circular(12),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: const Color(0xFFF59E0B).withOpacity(0.35),
-                                    blurRadius: 14,
-                                    spreadRadius: 1,
-                                  ),
-                                ],
-                              ),
-                              child: const Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Icon(Icons.settings_suggest_rounded, color: Colors.black, size: 20),
-                                  SizedBox(width: 8),
-                                  Text(
-                                    'Open System Settings',
-                                    style: TextStyle(
-                                      color: Colors.black,
-                                      fontSize: 14.5,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                ],
-                              ),
+                    // Action Button (Single Primary Button)
+                    SizedBox(
+                      width: double.infinity,
+                      child: TvFocusable(
+                        focusNode: _openSettingsFocus,
+                        autofocus: true,
+                        scaleFactor: 1.03,
+                        onTap: widget.onOpenSettings,
+                        child: Container(
+                          height: 50,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            gradient: const LinearGradient(
+                              colors: [Color(0xFFF59E0B), Color(0xFFD97706)],
                             ),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-
-                        // Secondary: Skip / Continue
-                        Expanded(
-                          flex: 2,
-                          child: TvFocusable(
-                            focusNode: _skipFocus,
-                            scaleFactor: 1.04,
-                            onTap: widget.onSkip,
-                            child: Container(
-                              height: 48,
-                              alignment: Alignment.center,
-                              decoration: BoxDecoration(
-                                color: Colors.white.withOpacity(0.08),
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(
-                                  color: Colors.white.withOpacity(0.2),
-                                ),
+                            borderRadius: BorderRadius.circular(14),
+                            boxShadow: [
+                              BoxShadow(
+                                color: const Color(0xFFF59E0B).withOpacity(0.35),
+                                blurRadius: 16,
+                                spreadRadius: 1,
                               ),
-                              child: Text(
-                                'Skip for Now',
+                            ],
+                          ),
+                          child: const Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(Icons.settings_suggest_rounded, color: Colors.black, size: 22),
+                              SizedBox(width: 10),
+                              Text(
+                                'Open System Settings',
                                 style: TextStyle(
-                                  color: Colors.white.withOpacity(0.8),
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w600,
+                                  color: Colors.black,
+                                  fontSize: 15.5,
+                                  fontWeight: FontWeight.bold,
                                 ),
                               ),
-                            ),
+                            ],
                           ),
                         ),
-                      ],
+                      ),
                     ),
                   ],
                 ),
