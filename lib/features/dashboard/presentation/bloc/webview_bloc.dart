@@ -37,7 +37,8 @@ class WebViewBloc extends Bloc<WebViewEvent, WebViewState> {
       final dir = await TemplateManagerService.getTemplateDirectory();
       final dataJsonFile = File('${dir.path}/data.json');
       final bool dataJsonExists = await dataJsonFile.exists();
-      final bool mediaReady = await TemplateManagerService.isOfflineMediaReady();
+      final bool mediaReady =
+          await TemplateManagerService.isOfflineMediaReady();
 
       if (!dataJsonExists || !mediaReady) {
         // Offline → downloading would just burn connect/receive timeouts
@@ -46,10 +47,14 @@ class WebViewBloc extends Bloc<WebViewEvent, WebViewState> {
         final bool online = await NetworkInfo.checkConnectivity();
         if (online) {
           // Bounded wait: quick 4s check so startup is instant
-          await TemplateManagerService.regenerateDataJson()
-              .timeout(const Duration(seconds: 4), onTimeout: () {});
+          await TemplateManagerService.regenerateDataJson().timeout(
+            const Duration(seconds: 4),
+            onTimeout: () {},
+          );
         } else {
-          Logger.w('[WebViewBloc] Offline and media cache incomplete — skipping blocking cache fill.');
+          Logger.w(
+            '[WebViewBloc] Offline and media cache incomplete — skipping blocking cache fill.',
+          );
           if (!dataJsonExists) {
             // data.json is required to render anything at all — write it from
             // whatever is stored, without network access.
@@ -77,10 +82,12 @@ class WebViewBloc extends Bloc<WebViewEvent, WebViewState> {
       }
 
       if (!exists) {
-        emit(WebViewError(
-          message:
-              'Template files not found. Please ensure the server has active templates.',
-        ));
+        emit(
+          WebViewError(
+            message:
+                'Template files not found. Please ensure the server has active templates.',
+          ),
+        );
         return;
       }
 
@@ -101,15 +108,19 @@ class WebViewBloc extends Bloc<WebViewEvent, WebViewState> {
         ..setJavaScriptMode(JavaScriptMode.unrestricted)
         ..setBackgroundColor(const Color(0x00000000))
         ..setOnConsoleMessage((JavaScriptConsoleMessage message) {
-          Logger.i('[WebViewConsole][${message.level.name}] ${message.message}');
+          Logger.i(
+            '[WebViewConsole][${message.level.name}] ${message.message}',
+          );
           if (message.level == JavaScriptLogLevel.error) {
             Logger.e('[WebViewConsoleError] ${message.message}');
           }
         })
-        ..addJavaScriptChannel('FlutterBridge',
-            onMessageReceived: (message) {
-          bridgeHandler.handleMessage(message.message);
-        })
+        ..addJavaScriptChannel(
+          'FlutterBridge',
+          onMessageReceived: (message) {
+            bridgeHandler.handleMessage(message.message);
+          },
+        )
         ..setNavigationDelegate(
           NavigationDelegate(
             onPageStarted: (url) {
@@ -127,16 +138,22 @@ class WebViewBloc extends Bloc<WebViewEvent, WebViewState> {
             },
             onWebResourceError: (error) async {
               if (error.isForMainFrame == true && !isClosed) {
-                Logger.w('[WebViewBloc] Main frame load glitch (${error.description}). Retrying server bind...');
+                Logger.w(
+                  '[WebViewBloc] Main frame load glitch (${error.description}). Retrying server bind...',
+                );
                 try {
                   await LocalTemplateServer.start();
                   final p = await LocalTemplateServer.port;
-                  await controller.loadRequest(Uri.parse('http://127.0.0.1:$p/index.html'));
+                  await controller.loadRequest(
+                    Uri.parse('http://127.0.0.1:$p/index.html'),
+                  );
                 } catch (_) {
                   if (!isClosed) {
-                    emit(WebViewError(
-                      message: 'Failed to load asset: ${error.description}',
-                    ));
+                    emit(
+                      WebViewError(
+                        message: 'Failed to load asset: ${error.description}',
+                      ),
+                    );
                   }
                 }
               }
@@ -147,19 +164,24 @@ class WebViewBloc extends Bloc<WebViewEvent, WebViewState> {
       if (controller.platform is AndroidWebViewController) {
         AndroidWebViewController.enableDebugging(true);
         try {
-          final androidController = controller.platform as AndroidWebViewController;
+          final androidController =
+              controller.platform as AndroidWebViewController;
           await androidController.setMediaPlaybackRequiresUserGesture(false);
           await androidController.setAllowFileAccess(true);
           await androidController.setAllowContentAccess(true);
           await androidController.setTextZoom(100);
-          await androidController.setMixedContentMode(MixedContentMode.alwaysAllow);
+          await androidController.setMixedContentMode(
+            MixedContentMode.alwaysAllow,
+          );
         } catch (_) {}
       }
 
       await Future.delayed(const Duration(milliseconds: 250));
       final port = await LocalTemplateServer.port;
       final serverUrl = 'http://127.0.0.1:$port/index.html';
-      Logger.i('[WebViewBloc] Loading template from LocalTemplateServer: $serverUrl');
+      Logger.i(
+        '[WebViewBloc] Loading template from LocalTemplateServer: $serverUrl',
+      );
       await controller.loadRequest(Uri.parse(serverUrl));
 
       emit(WebViewReady(controller: controller));
@@ -172,9 +194,11 @@ class WebViewBloc extends Bloc<WebViewEvent, WebViewState> {
     DownloadProgressUpdated event,
     Emitter<WebViewState> emit,
   ) {
-    emit(WebViewDownloading(
-      message: 'Installing: ${(event.progress * 100).toStringAsFixed(0)}%',
-    ));
+    emit(
+      WebViewDownloading(
+        message: 'Installing: ${(event.progress * 100).toStringAsFixed(0)}%',
+      ),
+    );
   }
 
   void _onRetry(RetryWebViewLoad event, Emitter<WebViewState> emit) {
@@ -202,8 +226,7 @@ class WebViewBloc extends Bloc<WebViewEvent, WebViewState> {
 ''';
     try {
       await controller.runJavaScript(js);
-    } catch (_) {
-    }
+    } catch (_) {}
   }
 
   Future<void> _injectLoginData(WebViewController controller) async {
@@ -220,8 +243,7 @@ class WebViewBloc extends Bloc<WebViewEvent, WebViewState> {
           } catch(e) {}
         })();
       ''');
-    } catch (_) {
-    }
+    } catch (_) {}
     // Cast screen device name patch karo
     await _injectCastDeviceNamePatch(controller);
     await _injectNetworkFallbackPatch(controller);

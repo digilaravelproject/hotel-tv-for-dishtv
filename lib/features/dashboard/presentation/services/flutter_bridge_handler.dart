@@ -17,7 +17,7 @@ class FlutterBridgeHandler {
   static DateTime? _lastHdmiLaunchTime;
 
   FlutterBridgeHandler(this.controller, {this.onViewChanged})
-      : _tvChannel = const MethodChannel('com.paxtv.hospitality/tv_control');
+    : _tvChannel = const MethodChannel('com.paxtv.hospitality/tv_control');
 
   void dispose() {
     _connectivitySub?.cancel();
@@ -68,7 +68,8 @@ class FlutterBridgeHandler {
       case 'getAppList':
         List installedAppsRaw = [];
         try {
-          installedAppsRaw = await _tvChannel.invokeMethod<List>('getInstalledApps') ?? [];
+          installedAppsRaw =
+              await _tvChannel.invokeMethod<List>('getInstalledApps') ?? [];
         } catch (_) {}
         final List<Map<String, dynamic>> installedApps = installedAppsRaw
             .map((e) => Map<String, dynamic>.from(e as Map))
@@ -76,13 +77,19 @@ class FlutterBridgeHandler {
 
         List<Map<String, dynamic>> activeOttList = [];
         try {
-          final rawLoginData = SharedPrefs.getString(AppConstants.tvLoginDataKey);
+          final rawLoginData = SharedPrefs.getString(
+            AppConstants.tvLoginDataKey,
+          );
           if (rawLoginData != null && rawLoginData.isNotEmpty) {
             final dynamic decoded = jsonDecode(rawLoginData);
-            final dataMap = decoded is Map && decoded['data'] is Map ? decoded['data'] as Map : (decoded is Map ? decoded : {});
+            final dataMap = decoded is Map && decoded['data'] is Map
+                ? decoded['data'] as Map
+                : (decoded is Map ? decoded : {});
             if (dataMap['active_ott'] is List) {
               final list = dataMap['active_ott'] as List;
-              activeOttList = list.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+              activeOttList = list
+                  .map((e) => Map<String, dynamic>.from(e as Map))
+                  .toList();
             }
           }
         } catch (_) {}
@@ -95,7 +102,11 @@ class FlutterBridgeHandler {
             final pkg = (app['package'] ?? app['packageName'] ?? '').toString();
             final name = (app['name'] ?? app['appName'] ?? '').toString();
             if (pkg.isEmpty) continue;
-            if (pkg == 'com.paxtv.hospitality' || pkg == 'com.paxtv.hospitality.dishtv' || pkg == 'android' || pkg == 'com.android.settings') continue;
+            if (pkg == 'com.paxtv.hospitality' ||
+                pkg == 'com.paxtv.hospitality.dishtv' ||
+                pkg == 'android' ||
+                pkg == 'com.android.settings')
+              continue;
 
             fallbackApps.add({
               'name': name.isNotEmpty ? name : pkg,
@@ -114,9 +125,18 @@ class FlutterBridgeHandler {
         final List<Map<String, dynamic>> resultApps = [];
         final Map<String, List<String>> knownOttPackages = {
           'netflix': ['com.netflix.ninja', 'com.netflix.mediaclient'],
-          'prime': ['com.amazon.amazonvideo.livingroom', 'com.amazon.avod.thirdpartyclient'],
-          'amazon prime video': ['com.amazon.amazonvideo.livingroom', 'com.amazon.avod.thirdpartyclient'],
-          'youtube': ['com.google.android.youtube.tv', 'com.google.android.youtube'],
+          'prime': [
+            'com.amazon.amazonvideo.livingroom',
+            'com.amazon.avod.thirdpartyclient',
+          ],
+          'amazon prime video': [
+            'com.amazon.amazonvideo.livingroom',
+            'com.amazon.avod.thirdpartyclient',
+          ],
+          'youtube': [
+            'com.google.android.youtube.tv',
+            'com.google.android.youtube',
+          ],
           'hotstar': ['in.startv.hotstar'],
           'disney+ hotstar': ['in.startv.hotstar'],
           'zee5': ['com.graymatrix.did'],
@@ -127,56 +147,95 @@ class FlutterBridgeHandler {
           'aha': ['com.aha.android'],
           'sun nxt': ['com.suntv.sunnxt'],
           'sunnxt': ['com.suntv.sunnxt'],
-          'mx player': ['com.mxtech.videoplayer.ad', 'com.mxtech.videoplayer.pro'],
+          'mx player': [
+            'com.mxtech.videoplayer.ad',
+            'com.mxtech.videoplayer.pro',
+          ],
           'playstore': ['com.android.vending'],
           'google play store': ['com.android.vending'],
         };
 
         for (var ott in activeOttList) {
-          final String ottPackage = ott['package_name']?.toString() ?? ott['package']?.toString() ?? ott['packageName']?.toString() ?? '';
+          final String ottPackage =
+              ott['package_name']?.toString() ??
+              ott['package']?.toString() ??
+              ott['packageName']?.toString() ??
+              '';
           final String ottId = ott['id']?.toString().toLowerCase() ?? '';
           final String ottName = ott['name']?.toString() ?? ottId;
 
           if (ottPackage.isEmpty && ottId.isEmpty) continue;
 
-          final knownCandidates = (knownOttPackages[ottId] ?? knownOttPackages[ottName.toLowerCase()] ?? [])
-              .map((e) => e.toLowerCase())
-              .toList();
+          final knownCandidates =
+              (knownOttPackages[ottId] ??
+                      knownOttPackages[ottName.toLowerCase()] ??
+                      [])
+                  .map((e) => e.toLowerCase())
+                  .toList();
 
-          final matchingInstalled = installedApps.firstWhere(
-            (app) {
-              final pkg = (app['package'] ?? app['packageName'] ?? '').toString().toLowerCase();
-              final target = ottPackage.toLowerCase();
-              final name = ottName.toLowerCase();
-              final appDisplayName = (app['name'] ?? app['appName'] ?? '').toString().toLowerCase();
-              if (pkg.isEmpty) return false;
+          final matchingInstalled = installedApps.firstWhere((app) {
+            final pkg = (app['package'] ?? app['packageName'] ?? '')
+                .toString()
+                .toLowerCase();
+            final target = ottPackage.toLowerCase();
+            final name = ottName.toLowerCase();
+            final appDisplayName = (app['name'] ?? app['appName'] ?? '')
+                .toString()
+                .toLowerCase();
+            if (pkg.isEmpty) return false;
 
-              // 1. Exact package match
-              if (target.isNotEmpty && pkg == target) return true;
+            // 1. Exact package match
+            if (target.isNotEmpty && pkg == target) return true;
 
-              // 2. Known TV / Mobile package alias match (e.g. com.netflix.ninja vs com.netflix.mediaclient)
-              if (knownCandidates.isNotEmpty && knownCandidates.contains(pkg)) return true;
+            // 2. Known TV / Mobile package alias match (e.g. com.netflix.ninja vs com.netflix.mediaclient)
+            if (knownCandidates.isNotEmpty && knownCandidates.contains(pkg))
+              return true;
 
-              // 3. Exact Display Name match
-              if (name.isNotEmpty && appDisplayName.isNotEmpty && appDisplayName == name) return true;
+            // 3. Exact Display Name match
+            if (name.isNotEmpty &&
+                appDisplayName.isNotEmpty &&
+                appDisplayName == name)
+              return true;
 
-              // 4. Strict package prefix match (only if target is a full qualified package)
-              if (target.contains('.') && target.length >= 10 && pkg == target) return true;
+            // 4. Strict package prefix match (only if target is a full qualified package)
+            if (target.contains('.') && target.length >= 10 && pkg == target)
+              return true;
 
-              return false;
-            },
-            orElse: () => {},
-          );
+            return false;
+          }, orElse: () => {});
 
           if (matchingInstalled.isNotEmpty) {
             resultApps.add({
-              'name': ott['name'] ?? matchingInstalled['name'] ?? matchingInstalled['appName'] ?? ottName,
-              'label': ott['name'] ?? matchingInstalled['name'] ?? matchingInstalled['appName'] ?? ottName,
-              'package': matchingInstalled['package'] ?? matchingInstalled['packageName'] ?? ottPackage,
-              'packageName': matchingInstalled['package'] ?? matchingInstalled['packageName'] ?? ottPackage,
-              'package_name': matchingInstalled['package'] ?? matchingInstalled['packageName'] ?? ottPackage,
-              'id': ott['id'] ?? matchingInstalled['package'] ?? matchingInstalled['packageName'] ?? ottId,
-              'icon': (matchingInstalled['icon'] != null && matchingInstalled['icon'].toString().isNotEmpty)
+              'name':
+                  ott['name'] ??
+                  matchingInstalled['name'] ??
+                  matchingInstalled['appName'] ??
+                  ottName,
+              'label':
+                  ott['name'] ??
+                  matchingInstalled['name'] ??
+                  matchingInstalled['appName'] ??
+                  ottName,
+              'package':
+                  matchingInstalled['package'] ??
+                  matchingInstalled['packageName'] ??
+                  ottPackage,
+              'packageName':
+                  matchingInstalled['package'] ??
+                  matchingInstalled['packageName'] ??
+                  ottPackage,
+              'package_name':
+                  matchingInstalled['package'] ??
+                  matchingInstalled['packageName'] ??
+                  ottPackage,
+              'id':
+                  ott['id'] ??
+                  matchingInstalled['package'] ??
+                  matchingInstalled['packageName'] ??
+                  ottId,
+              'icon':
+                  (matchingInstalled['icon'] != null &&
+                      matchingInstalled['icon'].toString().isNotEmpty)
                   ? matchingInstalled['icon']
                   : (ott['icon'] ?? ott['logo'] ?? ''),
             });
@@ -187,7 +246,8 @@ class FlutterBridgeHandler {
 
       case 'launchApp':
         final package = args.isNotEmpty ? args[0] as String? : null;
-        if (package == null) return {'success': false, 'message': 'package is required'};
+        if (package == null)
+          return {'success': false, 'message': 'package is required'};
         try {
           await _tvChannel.invokeMethod('launchApp', {'package': package});
         } catch (_) {}
@@ -243,7 +303,9 @@ class FlutterBridgeHandler {
 
       case 'identifyDevice':
       case 'getSystemInfo':
-        final info = await DeviceInfoService.getFullDeviceInfo(forceRefresh: true);
+        final info = await DeviceInfoService.getFullDeviceInfo(
+          forceRefresh: true,
+        );
         final ip = info['ipAddress']?.toString() ?? '';
         final gateway = info['gateway']?.toString() ?? '';
         final subnet = info['subnet']?.toString() ?? '';
@@ -254,10 +316,14 @@ class FlutterBridgeHandler {
         String apiModel = '';
         String apiBrand = '';
         try {
-          final loginDataStr = SharedPrefs.getString(AppConstants.tvLoginDataKey);
+          final loginDataStr = SharedPrefs.getString(
+            AppConstants.tvLoginDataKey,
+          );
           if (loginDataStr != null && loginDataStr.isNotEmpty) {
             final dynamic decoded = jsonDecode(loginDataStr);
-            final dataMap = decoded is Map && decoded['data'] is Map ? decoded['data'] as Map : (decoded is Map ? decoded : {});
+            final dataMap = decoded is Map && decoded['data'] is Map
+                ? decoded['data'] as Map
+                : (decoded is Map ? decoded : {});
             if (dataMap['device'] is Map) {
               final devMap = dataMap['device'] as Map;
               if (roomNo.isEmpty) roomNo = devMap['room_no']?.toString() ?? '';
@@ -272,8 +338,12 @@ class FlutterBridgeHandler {
           }
         } catch (_) {}
 
-        final String brand = info['brand']?.toString().isNotEmpty == true ? info['brand'].toString() : apiBrand;
-        final String model = info['model']?.toString().isNotEmpty == true ? info['model'].toString() : apiModel;
+        final String brand = info['brand']?.toString().isNotEmpty == true
+            ? info['brand'].toString()
+            : apiBrand;
+        final String model = info['model']?.toString().isNotEmpty == true
+            ? info['model'].toString()
+            : apiModel;
 
         String deviceName = '';
         if (roomNo.isNotEmpty) {
@@ -344,23 +414,24 @@ class FlutterBridgeHandler {
         final saved = SharedPrefs.getString('selectedLiveTvPort');
         List<Map<String, dynamic>> inputsList = [];
         try {
-          final dynamic inputsRes = await _tvChannel.invokeMethod('getLiveTvInputs');
+          final dynamic inputsRes = await _tvChannel.invokeMethod(
+            'getLiveTvInputs',
+          );
           if (inputsRes is List) {
-            inputsList = inputsRes.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+            inputsList = inputsRes
+                .map((e) => Map<String, dynamic>.from(e as Map))
+                .toList();
           }
         } catch (_) {}
 
         Map<String, dynamic>? matched;
         if (saved != null && saved.isNotEmpty && saved != 'null') {
-          matched = inputsList.firstWhere(
-            (item) {
-              final id = item['id']?.toString() ?? '';
-              final model = item['model']?.toString() ?? '';
-              final label = item['label']?.toString() ?? '';
-              return id == saved || model == saved || label == saved;
-            },
-            orElse: () => <String, dynamic>{},
-          );
+          matched = inputsList.firstWhere((item) {
+            final id = item['id']?.toString() ?? '';
+            final model = item['model']?.toString() ?? '';
+            final label = item['label']?.toString() ?? '';
+            return id == saved || model == saved || label == saved;
+          }, orElse: () => <String, dynamic>{});
         }
         if ((matched == null || matched.isEmpty) && inputsList.isNotEmpty) {
           matched = inputsList.first;
@@ -370,7 +441,9 @@ class FlutterBridgeHandler {
             ? (matched['id']?.toString() ?? matched['model']?.toString() ?? '')
             : (saved ?? '');
         final cleanLabel = matched != null && matched.isNotEmpty
-            ? (matched['label']?.toString() ?? matched['name']?.toString() ?? selectedId)
+            ? (matched['label']?.toString() ??
+                  matched['name']?.toString() ??
+                  selectedId)
             : selectedId;
 
         return {
@@ -389,8 +462,11 @@ class FlutterBridgeHandler {
       case 'launchLiveTV':
       case 'launchHdmi':
         final now = DateTime.now();
-        if (_lastHdmiLaunchTime != null && now.difference(_lastHdmiLaunchTime!).inMilliseconds < 1500) {
-          print('[FlutterBridge] Suppressing duplicate launchLiveTv/launchHdmi call within 1.5s');
+        if (_lastHdmiLaunchTime != null &&
+            now.difference(_lastHdmiLaunchTime!).inMilliseconds < 1500) {
+          print(
+            '[FlutterBridge] Suppressing duplicate launchLiveTv/launchHdmi call within 1.5s',
+          );
           return {'success': true, 'suppressed': true};
         }
         _lastHdmiLaunchTime = now;
@@ -398,13 +474,16 @@ class FlutterBridgeHandler {
         String? model;
         if (args.isNotEmpty && args[0] != null) {
           if (args[0] is Map) {
-             model = args[0]['model']?.toString() ?? args[0]['id']?.toString() ?? args[0]['port']?.toString();
+            model =
+                args[0]['model']?.toString() ??
+                args[0]['id']?.toString() ??
+                args[0]['port']?.toString();
           } else {
-             model = args[0].toString().trim();
+            model = args[0].toString().trim();
           }
         }
         if (model == 'null' || (model != null && model.isEmpty)) {
-           model = null;
+          model = null;
         }
         String checkedSource = model != null ? 'argument' : '';
 
@@ -417,15 +496,22 @@ class FlutterBridgeHandler {
 
         if (model == null || model.isEmpty || model == 'null') {
           try {
-            final rawConfig = SharedPrefs.getString(AppConstants.tvLoginDataKey);
+            final rawConfig = SharedPrefs.getString(
+              AppConstants.tvLoginDataKey,
+            );
             if (rawConfig != null && rawConfig.isNotEmpty) {
               final decoded = jsonDecode(rawConfig);
               if (decoded is Map) {
-                final dMap = decoded['data'] is Map ? decoded['data'] as Map : decoded;
-                model = dMap['selectedLiveTvPort']?.toString() ??
-                        dMap['liveTvPort']?.toString() ??
-                        dMap['package']?.toString() ??
-                        (dMap['device'] is Map ? dMap['device']['tvInputPort']?.toString() : null);
+                final dMap = decoded['data'] is Map
+                    ? decoded['data'] as Map
+                    : decoded;
+                model =
+                    dMap['selectedLiveTvPort']?.toString() ??
+                    dMap['liveTvPort']?.toString() ??
+                    dMap['package']?.toString() ??
+                    (dMap['device'] is Map
+                        ? dMap['device']['tvInputPort']?.toString()
+                        : null);
                 if (model != null && model.isNotEmpty && model != 'null') {
                   checkedSource = 'saved_config ($model)';
                 }
@@ -436,17 +522,27 @@ class FlutterBridgeHandler {
 
         if (model == null || model.isEmpty || model == 'null') {
           try {
-            final dynamic inputsRes = await _tvChannel.invokeMethod('getLiveTvInputs');
+            final dynamic inputsRes = await _tvChannel.invokeMethod(
+              'getLiveTvInputs',
+            );
             checkedSource = 'getLiveTvInputs';
             if (inputsRes is List && inputsRes.isNotEmpty) {
-              final firstMap = Map<String, dynamic>.from(inputsRes.first as Map);
-              model = firstMap['id']?.toString() ?? firstMap['model']?.toString();
+              final firstMap = Map<String, dynamic>.from(
+                inputsRes.first as Map,
+              );
+              model =
+                  firstMap['id']?.toString() ?? firstMap['model']?.toString();
             } else {
               checkedSource = 'getHdmiModels';
-              final dynamic allInputs = await _tvChannel.invokeMethod('getHdmiModels');
+              final dynamic allInputs = await _tvChannel.invokeMethod(
+                'getHdmiModels',
+              );
               if (allInputs is List && allInputs.isNotEmpty) {
-                final firstMap = Map<String, dynamic>.from(allInputs.first as Map);
-                model = firstMap['id']?.toString() ?? firstMap['model']?.toString();
+                final firstMap = Map<String, dynamic>.from(
+                  allInputs.first as Map,
+                );
+                model =
+                    firstMap['id']?.toString() ?? firstMap['model']?.toString();
               }
             }
           } catch (_) {}
@@ -456,7 +552,8 @@ class FlutterBridgeHandler {
           model = 'HDMI 1';
           checkedSource = 'default_hdmi1_fallback';
         }
-        final bool isTvInput = model.contains('/') ||
+        final bool isTvInput =
+            model.contains('/') ||
             model.toLowerCase().contains('tvinput') ||
             model.toLowerCase().contains('inputservice') ||
             model.toUpperCase().startsWith('HDMI') ||
@@ -470,12 +567,19 @@ class FlutterBridgeHandler {
             print('[FlutterBridge] Launching IPTV (source: $checkedSource)');
             await _tvChannel.invokeMethod('launchIptv');
           } else if (isTvInput) {
-            print('[FlutterBridge] Launching Live TV input port: $model (source: $checkedSource)');
+            print(
+              '[FlutterBridge] Launching Live TV input port: $model (source: $checkedSource)',
+            );
             await _tvChannel.invokeMethod('launchHdmi', {'model': model});
           } else {
             // Standalone Android package name (e.g. "com.netflix.ninja")
-            print('[FlutterBridge] Launching TV APP: $model (source: $checkedSource)');
-            await _tvChannel.invokeMethod('launchApp', {'package': model, 'packageName': model});
+            print(
+              '[FlutterBridge] Launching TV APP: $model (source: $checkedSource)',
+            );
+            await _tvChannel.invokeMethod('launchApp', {
+              'package': model,
+              'packageName': model,
+            });
           }
         } catch (e) {
           print('[FlutterBridge] Error in launchLiveTv/launchHdmi: $e');
@@ -485,12 +589,13 @@ class FlutterBridgeHandler {
           'port': model,
           'checkedPort': model,
           'source': checkedSource,
-          'message': 'Checked and launched Live TV: $model'
+          'message': 'Checked and launched Live TV: $model',
         };
 
       case 'checkInternet':
         final result = await Connectivity().checkConnectivity();
-        final isOnline = result.contains(ConnectivityResult.mobile) ||
+        final isOnline =
+            result.contains(ConnectivityResult.mobile) ||
             result.contains(ConnectivityResult.wifi) ||
             result.contains(ConnectivityResult.ethernet);
         return isOnline;
@@ -512,7 +617,9 @@ class FlutterBridgeHandler {
                 ? jsonDecode(rawVal) as Map<String, dynamic>
                 : Map<String, dynamic>.from(rawVal as Map);
 
-            final existingStr = SharedPrefs.getString(AppConstants.tvLoginDataKey);
+            final existingStr = SharedPrefs.getString(
+              AppConstants.tvLoginDataKey,
+            );
             Map<String, dynamic> existingMap = {};
             if (existingStr != null && existingStr.isNotEmpty) {
               try {
@@ -522,11 +629,15 @@ class FlutterBridgeHandler {
 
             if (existingMap.isNotEmpty) {
               if (existingMap['data'] is Map) {
-                final innerData = Map<String, dynamic>.from(existingMap['data'] as Map);
+                final innerData = Map<String, dynamic>.from(
+                  existingMap['data'] as Map,
+                );
                 newMap.forEach((k, v) {
                   if (k == 'room_no' || k == 'room') {
                     if (innerData['device'] is Map) {
-                      final devMap = Map<String, dynamic>.from(innerData['device'] as Map);
+                      final devMap = Map<String, dynamic>.from(
+                        innerData['device'] as Map,
+                      );
                       devMap['room_no'] = v.toString();
                       innerData['device'] = devMap;
                     }
@@ -539,30 +650,49 @@ class FlutterBridgeHandler {
               } else {
                 newMap.forEach((k, v) => existingMap[k] = v);
               }
-              await SharedPrefs.setString(AppConstants.tvLoginDataKey, jsonEncode(existingMap));
+              await SharedPrefs.setString(
+                AppConstants.tvLoginDataKey,
+                jsonEncode(existingMap),
+              );
             } else {
-              await SharedPrefs.setString(AppConstants.tvLoginDataKey, jsonEncode(newMap));
+              await SharedPrefs.setString(
+                AppConstants.tvLoginDataKey,
+                jsonEncode(newMap),
+              );
             }
 
-            final roomNo = newMap['room_no'] ?? newMap['room'] ?? (newMap['device'] is Map ? newMap['device']['room_no'] : null);
+            final roomNo =
+                newMap['room_no'] ??
+                newMap['room'] ??
+                (newMap['device'] is Map ? newMap['device']['room_no'] : null);
             if (roomNo != null && roomNo.toString().isNotEmpty) {
               await SharedPrefs.setString('saved_room_no', roomNo.toString());
             }
 
-            final portVal = newMap['selectedLiveTvPort'] ??
-                            newMap['selectedPort'] ??
-                            newMap['package'] ??
-                            newMap['tvInputPort'] ??
-                            newMap['liveTvPort'];
-            if (portVal != null && portVal.toString().isNotEmpty && portVal.toString() != 'null') {
-              await SharedPrefs.setString('selectedLiveTvPort', portVal.toString());
-              print('[FlutterBridge] Saved selectedLiveTvPort from saveDeviceConfig: $portVal');
+            final portVal =
+                newMap['selectedLiveTvPort'] ??
+                newMap['selectedPort'] ??
+                newMap['package'] ??
+                newMap['tvInputPort'] ??
+                newMap['liveTvPort'];
+            if (portVal != null &&
+                portVal.toString().isNotEmpty &&
+                portVal.toString() != 'null') {
+              await SharedPrefs.setString(
+                'selectedLiveTvPort',
+                portVal.toString(),
+              );
+              print(
+                '[FlutterBridge] Saved selectedLiveTvPort from saveDeviceConfig: $portVal',
+              );
             }
 
             await TemplateManagerService.regenerateDataJson();
           } catch (e) {
             print('[FlutterBridge] Error merging saveConfiguration: $e');
-            final String configStr = rawVal is String ? rawVal : jsonEncode(rawVal);
+            final String configStr = rawVal is String
+                ? rawVal
+                : jsonEncode(rawVal);
             await SharedPrefs.setString(AppConstants.tvLoginDataKey, configStr);
           }
         }
@@ -576,7 +706,9 @@ class FlutterBridgeHandler {
           if (res != null) {
             List<Map<String, dynamic>> allList = [];
             if (res is List) {
-              allList = res.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+              allList = res
+                  .map((e) => Map<String, dynamic>.from(e as Map))
+                  .toList();
             } else if (res is Map) {
               res.forEach((key, val) {
                 allList.add({
@@ -591,15 +723,19 @@ class FlutterBridgeHandler {
             }
             // Strict HDMI Filter: Exclude AV, Tuner, TV, Composite, Component, DisplayPort
             final hdmiOnly = allList.where((p) {
-              final name = (p['name'] ?? p['label'] ?? p['id'] ?? '').toString().toUpperCase();
+              final name = (p['name'] ?? p['label'] ?? p['id'] ?? '')
+                  .toString()
+                  .toUpperCase();
               final portName = (p['portName'] ?? '').toString().toUpperCase();
               final type = (p['type'] ?? '').toString().toUpperCase();
-              return (name.contains('HDMI') || portName.contains('HDMI') || type == 'HDMI') &&
-                     !name.contains('AV') &&
-                     !name.contains('TUNER') &&
-                     !name.contains('TV (TUNER)') &&
-                     !name.contains('COMPOSITE') &&
-                     !name.contains('COMPONENT');
+              return (name.contains('HDMI') ||
+                      portName.contains('HDMI') ||
+                      type == 'HDMI') &&
+                  !name.contains('AV') &&
+                  !name.contains('TUNER') &&
+                  !name.contains('TV (TUNER)') &&
+                  !name.contains('COMPOSITE') &&
+                  !name.contains('COMPONENT');
             }).toList();
 
             return hdmiOnly;
@@ -617,7 +753,10 @@ class FlutterBridgeHandler {
           final lang = args[0].toString();
           final langFile = lang.endsWith('.json') ? lang : '$lang.json';
           await SharedPrefs.setString('selectedLangFile', langFile);
-          await SharedPrefs.setString('selectedLangCode', lang.replaceAll('.json', ''));
+          await SharedPrefs.setString(
+            'selectedLangCode',
+            lang.replaceAll('.json', ''),
+          );
         }
         return {'success': true};
 
@@ -645,7 +784,8 @@ class FlutterBridgeHandler {
 
       case 'launchIptv':
         final package = args.isNotEmpty ? args[0] as String? : null;
-        if (package == null) return {'success': false, 'message': 'package is required'};
+        if (package == null)
+          return {'success': false, 'message': 'package is required'};
         try {
           await _tvChannel.invokeMethod('launchApp', {'package': package});
         } catch (_) {}

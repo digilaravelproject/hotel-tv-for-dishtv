@@ -71,6 +71,10 @@ kotlin {
     }
 }
 
+dependencies {
+    implementation("dev.mobile:dadb:1.2.10")
+}
+
 flutter {
     source = "../.."
 }

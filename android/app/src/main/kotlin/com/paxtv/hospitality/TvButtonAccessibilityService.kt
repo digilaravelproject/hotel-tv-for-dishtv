@@ -20,6 +20,7 @@ import android.view.KeyEvent
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
+import com.paxtv.hospitality.helpers.DishTvAccessibilityHelper
 
 class TvButtonAccessibilityService : AccessibilityService() {
 
@@ -108,6 +109,7 @@ class TvButtonAccessibilityService : AccessibilityService() {
         super.onServiceConnected()
         serviceInstance = this
         Log.i(TAG, "✅ TvButtonAccessibilityService connected and ready")
+        DishTvAccessibilityHelper.preWarmAdb(applicationContext)
         targetRenameName?.let { name ->
             val cur = try { Settings.Global.getString(contentResolver, "device_name") } catch (_: Exception) { null }
             val prefs = getSharedPreferences("hotel_tv_device_prefs", Context.MODE_PRIVATE)
@@ -140,6 +142,12 @@ class TvButtonAccessibilityService : AccessibilityService() {
 
         if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             val packageName = pkg ?: return
+
+            // 0. Auto-OK & Live TV tab navigation for Dish TV
+            DishTvAccessibilityHelper.handleWindowStateChange(applicationContext, event, rootInActiveWindow)
+            if (packageName == DishTvAccessibilityHelper.DISH_PACKAGE_NAME) {
+                return
+            }
 
             // 0. Block Google Assistant Voice Search (Katniss) popup immediately!
             if (packageName.contains("katniss") || packageName.contains("assistant")) {

@@ -6,4 +6,5 @@
     <string name="room_no_title">Room Number</string>
     <string name="room_no_desc">Enter the specific room number for this TV.</string>
     <string name="accessibility_service_description">PAX TV Hospitality Launcher Accessibility Service for TV Remote Home Button Remapping.</string>
+    <string name="accessibility_service_auto_ok_description">PAX TV Hospitality Auto-OK on Dish TV Live launch.</string>
 </resources>
