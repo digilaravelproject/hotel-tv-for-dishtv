@@ -349,7 +349,7 @@ class MainActivity : FlutterActivity() {
         } catch (_: Exception) {}
     }
 
-    private fun prepareForExternalLaunch(timeoutMs: Long = 8000L) {
+    fun prepareForExternalLaunch(timeoutMs: Long = 8000L) {
         ExternalLaunchTracker.notifyExternalLaunch(timeoutMs)
         try {
             stopLockTask()
