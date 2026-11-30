@@ -23,6 +23,7 @@ class AppStartupDecider extends StatefulWidget {
 class _AppStartupDeciderState extends State<AppStartupDecider> with WidgetsBindingObserver {
   String _statusMessage = 'Initializing Hotel TV...';
   bool _needsDeviceSetup = false;
+  bool _isDeciding = false;
   static const _channel = MethodChannel('com.paxtv.hospitality/tv_control');
 
   @override
@@ -40,12 +41,14 @@ class _AppStartupDeciderState extends State<AppStartupDecider> with WidgetsBindi
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) {
+    if (state == AppLifecycleState.resumed && _needsDeviceSetup && !_isDeciding) {
       _decideStartupFlow();
     }
   }
 
   Future<void> _decideStartupFlow() async {
+    if (_isDeciding) return;
+    _isDeciding = true;
     try {
       final token = await TokenManager.getToken();
       final hasLoginData = SharedPrefs.containsKey(AppConstants.tvLoginDataKey);
@@ -93,6 +96,8 @@ class _AppStartupDeciderState extends State<AppStartupDecider> with WidgetsBindi
       await _proceedToTemplateFlow();
     } catch (_) {
       _navigateToLogin();
+    } finally {
+      _isDeciding = false;
     }
   }
 

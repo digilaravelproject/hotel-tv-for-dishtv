@@ -581,13 +581,17 @@ class TemplateManagerService {
     await _downloadAndExtractTemplate(url, newVersion, onProgress: onProgress);
   }
 
+  static Completer<bool>? _activeDownloadCompleter;
+
   /// Downloads the template ZIP, unzips it into the template directory, and deletes the ZIP file.
   static Future<void> _downloadAndExtractTemplate(String url, String newVersion, {Function(double)? onProgress}) async {
+    final docDir = await getApplicationDocumentsDirectory();
+    final uniqueSuffix = DateTime.now().millisecondsSinceEpoch;
+    final tempZipPath = p.join(docDir.path, 'temp_template_$uniqueSuffix.zip');
+    final tempExtractPath = p.join(docDir.path, 'temp_extract_$uniqueSuffix');
+    final tempExtractDir = Directory(tempExtractPath);
+
     try {
-      final docDir = await getApplicationDocumentsDirectory();
-      final tempZipPath = p.join(docDir.path, 'temp_template.zip');
-      final tempExtractPath = p.join(docDir.path, 'temp_extract');
-      
       Logger.i('[TemplateManager] Downloading zip from: $url');
       await _sharedDio.download(
         url,
@@ -777,10 +781,18 @@ class TemplateManagerService {
   /// Downloads and extracts the template using details saved in local storage (e.g. after login)
   /// Returns true if index.html exists and is valid after download/extraction.
   static Future<bool> downloadTemplateFromSavedData({Function(double)? onProgress}) async {
+    if (_activeDownloadCompleter != null) {
+      Logger.i('[TemplateManager] Another download is already in progress. Awaiting it...');
+      return await _activeDownloadCompleter!.future;
+    }
+    final completer = Completer<bool>();
+    _activeDownloadCompleter = completer;
+
     try {
       final loginData = SharedPrefs.getString(AppConstants.tvLoginDataKey);
       if (loginData == null || loginData.isEmpty) {
         Logger.w('[TemplateManager] No login data found to download template.');
+        completer.complete(false);
         return false;
       }
 
@@ -799,14 +811,20 @@ class TemplateManagerService {
 
       if (latestVersion == null || downloadUrl == null || downloadUrl.isEmpty) {
         Logger.w('[TemplateManager] Template version or download URL not found in login data.');
+        completer.complete(false);
         return false;
       }
 
       await _downloadAndExtractTemplate(downloadUrl, latestVersion, onProgress: onProgress);
-      return await isTemplateDownloaded();
+      final bool downloaded = await isTemplateDownloaded();
+      completer.complete(downloaded);
+      return downloaded;
     } catch (e) {
       Logger.e('[TemplateManager] Error downloading template from saved data: $e');
+      completer.complete(false);
       return false;
+    } finally {
+      _activeDownloadCompleter = null;
     }
   }
 }
