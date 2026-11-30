@@ -39,10 +39,27 @@ class MainActivity : FlutterActivity() {
 
     companion object {
         const val REQUEST_CODE_SET_DEFAULT_HOME = 1001
+        @Volatile
+        var instance: MainActivity? = null
+
+        fun dispatchRemoteShortcut(type: String) {
+            val act = instance ?: return
+            act.runOnUiThread {
+                try {
+                    act.flutterEngine?.dartExecutor?.let { executor ->
+                        MethodChannel(executor.binaryMessenger, "com.paxtv.hospitality/back_navigation")
+                            .invokeMethod("onRemoteShortcut", type)
+                    }
+                } catch (e: Exception) {
+                    Log.w("MainActivity", "Failed to dispatch remote shortcut \$type: \${e.message}")
+                }
+            }
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        instance = this
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         kioskHelper.setupDeviceOwnerLock()
     }
@@ -90,6 +107,7 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onDestroy() {
+        if (instance == this) instance = null
         super.onDestroy()
         hdmiHelper.unregisterTvInputCallback()
         castHelper.unregisterNsdServices()
@@ -271,40 +289,47 @@ class MainActivity : FlutterActivity() {
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         val keyCode = event.keyCode
 
-        // Consume unwanted system/launcher keys immediately
+        // 1. Settings button -> open in-app Hotel TV settings (password prompt)
+        if (keyCode == KeyEvent.KEYCODE_SETTINGS || keyCode == 176) {
+            if (event.action == KeyEvent.ACTION_DOWN) {
+                dispatchRemoteShortcut("settings")
+            }
+            return true
+        }
+
+        // 2. TV Guide / Channels button -> launch Live TV / Dish TV
+        if (keyCode == KeyEvent.KEYCODE_GUIDE || keyCode == 172) {
+            if (event.action == KeyEvent.ACTION_DOWN) {
+                dispatchRemoteShortcut("guide")
+            }
+            return true
+        }
+
+        // 3. All Apps / App Switcher button -> open in-app Applications screen
+        if (keyCode == KeyEvent.KEYCODE_ALL_APPS || keyCode == 284 ||
+            keyCode == KeyEvent.KEYCODE_APP_SWITCH || keyCode == 187) {
+            if (event.action == KeyEvent.ACTION_DOWN) {
+                dispatchRemoteShortcut("apps")
+            }
+            return true
+        }
+
+        // 4. HOME / TV button -> return to Hotel TV Home screen from anywhere
+        if (keyCode == KeyEvent.KEYCODE_HOME || keyCode == KeyEvent.KEYCODE_TV) {
+            if (event.action == KeyEvent.ACTION_DOWN) {
+                dispatchRemoteShortcut("home")
+            }
+            return true
+        }
+
+        // 5. Consume unwanted system/launcher keys immediately
         val isBlockedKey = when (keyCode) {
-            KeyEvent.KEYCODE_SETTINGS, 176,   // Settings
-            KeyEvent.KEYCODE_GUIDE, 172,      // TV Guide / Channels
-            KeyEvent.KEYCODE_ALL_APPS, 284,   // All Apps Menu
-            KeyEvent.KEYCODE_APP_SWITCH, 187, // Recent Apps
             KeyEvent.KEYCODE_TV_INPUT, 178,   // Source / Input
             183, 184, 185, 186,               // Colored keys (Red, Green, Yellow, Blue)
             5103, 5104, 5113, 5115, 5116, 5117, 5118, 5119, 5120, 5121, 5122, 5123, 5124, 5125, 5126, 5128, 5129, 5130, 5131 -> true
             else -> false
         }
         if (isBlockedKey) {
-            return true
-        }
-
-        val isDemo = isDemoMode()
-
-        // HOME / TV button
-        if (keyCode == KeyEvent.KEYCODE_HOME || keyCode == KeyEvent.KEYCODE_TV) {
-            if (event.action == KeyEvent.ACTION_DOWN) {
-                if (isDemo) {
-                    flutterEngine?.dartExecutor?.let { executor ->
-                        MethodChannel(executor.binaryMessenger, "com.paxtv.hospitality/back_navigation")
-                            .invokeMethod("onHomePressed", null)
-                    }
-                    return true
-                } else {
-                    val intent = Intent(this, MainActivity::class.java).apply {
-                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                    }
-                    startActivity(intent)
-                    return true
-                }
-            }
             return true
         }
 

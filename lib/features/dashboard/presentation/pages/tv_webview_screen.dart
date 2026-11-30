@@ -119,6 +119,13 @@ class _TvWebviewScreenState extends State<TvWebviewScreen>
         }
         final ctrl = _controller;
         if (ctrl != null) await _handleHomeNavigation(ctrl);
+      } else if (call.method == 'onRemoteShortcut') {
+        final String type = call.arguments?.toString() ?? '';
+        Logger.i('[TvWebviewScreen] Remote shortcut pressed: $type');
+        final ctrl = _controller;
+        if (ctrl != null) {
+          await _handleRemoteShortcut(ctrl, type);
+        }
       }
     });
   }
@@ -505,6 +512,52 @@ class _TvWebviewScreenState extends State<TvWebviewScreen>
     }
   }
 
+  Future<void> _handleRemoteShortcut(
+    WebViewController controller,
+    String type,
+  ) async {
+    Logger.i('[TvWebviewScreen] Handling remote shortcut: $type');
+    if (_screensaverController.showScreensaver) {
+      _screensaverController.resetInactivityTimer();
+    }
+    if (_isExitDialogOpen && mounted) {
+      Navigator.of(context, rootNavigator: true).pop();
+      _isExitDialogOpen = false;
+    }
+
+    switch (type) {
+      case 'settings':
+        Logger.i('[TvWebviewScreen] Opening theme Settings (PIN Auth)...');
+        await TvJsBridgeService.openThemeSettings(controller);
+        break;
+
+      case 'apps':
+        Logger.i('[TvWebviewScreen] Opening theme Applications...');
+        await TvJsBridgeService.openThemeApplications(controller);
+        break;
+
+      case 'guide':
+        Logger.i('[TvWebviewScreen] Triggering Live TV / Dish TV...');
+        final bool triggered = await TvJsBridgeService.triggerThemeLiveTv(
+          controller,
+        );
+        if (!triggered) {
+          try {
+            const platform = MethodChannel('com.paxtv.hospitality/tv_control');
+            await platform.invokeMethod('launchIptv');
+          } catch (_) {}
+        }
+        break;
+
+      case 'home':
+        await _handleHomeNavigation(controller);
+        break;
+
+      default:
+        break;
+    }
+  }
+
   Widget _buildPlatformWebViewWidget(WebViewController controller) {
     if (!kIsWeb &&
         Platform.isAndroid &&
@@ -600,7 +653,24 @@ class _TvWebviewScreenState extends State<TvWebviewScreen>
             _handleHomeNavigation(controller);
             return KeyEventResult.handled;
           }
-          // 8. NUMERIC DIGITS 0-9 (Direct Channel / Number Input)
+          // 8. Settings Button
+          else if (key == LogicalKeyboardKey.settings || keyId == 0x000c0096) {
+            _handleRemoteShortcut(controller, 'settings');
+            return KeyEventResult.handled;
+          }
+          // 9. TV Guide / Channels Button
+          else if (key == LogicalKeyboardKey.guide ||
+              key == LogicalKeyboardKey.tvData ||
+              keyId == 0x000c008d) {
+            _handleRemoteShortcut(controller, 'guide');
+            return KeyEventResult.handled;
+          }
+          // 10. All Apps / App Switcher Button
+          else if (key == LogicalKeyboardKey.appSwitch) {
+            _handleRemoteShortcut(controller, 'apps');
+            return KeyEventResult.handled;
+          }
+          // 11. NUMERIC DIGITS 0-9 (Direct Channel / Number Input)
           else if (keyId >= LogicalKeyboardKey.digit0.keyId &&
               keyId <= LogicalKeyboardKey.digit9.keyId) {
             final digit = key.keyLabel;

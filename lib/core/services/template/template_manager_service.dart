@@ -21,11 +21,27 @@ class TemplateManagerService {
   /// These must be ignored when deciding whether real template/room data changed,
   /// otherwise the app treats every poll as an "update" and reloads endlessly.
   static const Set<String> _volatileKeys = {
-    'server_time', 'serverTime', 'server_timestamp', 'serverTimestamp',
-    'timestamp', 'time', 'now', 'generated_at', 'generatedAt',
-    'token', 'auth_token', 'accessToken', 'access_token',
-    'request_id', 'requestId', 'nonce', 'expires_at', 'expiresAt',
-    'offset', 'tzOffset', 'tz_offset',
+    'server_time',
+    'serverTime',
+    'server_timestamp',
+    'serverTimestamp',
+    'timestamp',
+    'time',
+    'now',
+    'generated_at',
+    'generatedAt',
+    'token',
+    'auth_token',
+    'accessToken',
+    'access_token',
+    'request_id',
+    'requestId',
+    'nonce',
+    'expires_at',
+    'expiresAt',
+    'offset',
+    'tzOffset',
+    'tz_offset',
   };
 
   /// Recursively strips volatile keys so two payloads differing only in
@@ -86,7 +102,10 @@ class TemplateManagerService {
     // Deep fallback: check if index.html exists anywhere in the template directory
     try {
       if (await dir.exists()) {
-        await for (final entity in dir.list(recursive: true, followLinks: false)) {
+        await for (final entity in dir.list(
+          recursive: true,
+          followLinks: false,
+        )) {
           if (entity is File &&
               p.basename(entity.path).toLowerCase() == 'index.html' &&
               await entity.length() > 0) {
@@ -115,10 +134,15 @@ class TemplateManagerService {
     }
   }
 
-  static Future<String> _downloadAndGetLocalPath(String url, Directory cacheDir, Dio dio) async {
+  static Future<String> _downloadAndGetLocalPath(
+    String url,
+    Directory cacheDir,
+    Dio dio,
+  ) async {
     final uri = Uri.tryParse(url);
-    final fileName =
-        (uri != null && uri.pathSegments.isNotEmpty) ? uri.pathSegments.last : 'image_${url.hashCode}';
+    final fileName = (uri != null && uri.pathSegments.isNotEmpty)
+        ? uri.pathSegments.last
+        : 'image_${url.hashCode}';
     final localFile = File(p.join(cacheDir.path, fileName));
 
     // Already cached AND valid → reuse. Unchanged images are never re-downloaded.
@@ -166,7 +190,11 @@ class TemplateManagerService {
     }
   }
 
-  static Future<dynamic> _cacheAllUrls(dynamic node, Directory cacheDir, Dio dio) async {
+  static Future<dynamic> _cacheAllUrls(
+    dynamic node,
+    Directory cacheDir,
+    Dio dio,
+  ) async {
     if (node is Map) {
       final Map<String, dynamic> result = {};
       // Process sibling keys concurrently (bounded) instead of one-by-one.
@@ -196,10 +224,12 @@ class TemplateManagerService {
     return node;
   }
 
-  static final Dio _sharedDio = Dio(BaseOptions(
-    connectTimeout: const Duration(seconds: 8),
-    receiveTimeout: const Duration(seconds: 15),
-  ));
+  static final Dio _sharedDio = Dio(
+    BaseOptions(
+      connectTimeout: const Duration(seconds: 8),
+      receiveTimeout: const Duration(seconds: 15),
+    ),
+  );
 
   /// Limits concurrent image downloads so a large gallery doesn't hammer
   /// the network (or exhaust sockets) all at once.
@@ -244,7 +274,7 @@ class TemplateManagerService {
       if (loginDataStr == null || loginDataStr.isEmpty) return null;
 
       final dynamic root = jsonDecode(loginDataStr);
-      
+
       final dir = await getTemplateDirectory();
       final cacheDir = Directory(p.join(dir.path, 'cached_media'));
       if (!await cacheDir.exists()) {
@@ -255,7 +285,9 @@ class TemplateManagerService {
 
       // Inject native network details (gateway, subnet_mask, dns), real serial, and persistent selectedLiveTvPort into device node
       try {
-        final deviceDetails = await DeviceInfoService.getFullDeviceInfo(forceRefresh: true);
+        final deviceDetails = await DeviceInfoService.getFullDeviceInfo(
+          forceRefresh: true,
+        );
         final savedPort = SharedPrefs.getString('selectedLiveTvPort');
 
         if (updatedRoot is Map) {
@@ -263,7 +295,9 @@ class TemplateManagerService {
               ? updatedRoot['data'] as Map<String, dynamic>
               : updatedRoot as Map<String, dynamic>;
 
-          if (savedPort != null && savedPort.isNotEmpty && savedPort != 'null') {
+          if (savedPort != null &&
+              savedPort.isNotEmpty &&
+              savedPort != 'null') {
             dataMap['selectedLiveTvPort'] = savedPort;
             dataMap['liveTvPort'] = savedPort;
             dataMap['tvInputPort'] = savedPort;
@@ -306,13 +340,16 @@ class TemplateManagerService {
 
             // Inject dynamic template version from template object or SharedPreferences
             final templateMap = dataMap['template'] as Map<String, dynamic>?;
-            final dynamicVer = templateMap?['latest_version']?.toString() ??
+            final dynamicVer =
+                templateMap?['latest_version']?.toString() ??
                 SharedPrefs.getString(AppConstants.templateVersionKey) ??
                 '';
             devMap['version'] = dynamicVer;
             devMap['Ver'] = dynamicVer;
 
-            if (savedPort != null && savedPort.isNotEmpty && savedPort != 'null') {
+            if (savedPort != null &&
+                savedPort.isNotEmpty &&
+                savedPort != 'null') {
               devMap['tvInputPort'] = savedPort;
               devMap['liveTvPort'] = savedPort;
               devMap['selectedLiveTvPort'] = savedPort;
@@ -333,12 +370,19 @@ class TemplateManagerService {
                   : 'Hotel TV (Room $roomNo)';
 
               // 1. Try to set OS device name ONLY on first run or when room number / target name changes!
-              final lastRenamed = SharedPrefs.getString('last_renamed_device_name') ?? '';
-              final lastRoom = SharedPrefs.getString('last_configured_room_no') ?? '';
+              final lastRenamed =
+                  SharedPrefs.getString('last_renamed_device_name') ?? '';
+              final lastRoom =
+                  SharedPrefs.getString('last_configured_room_no') ?? '';
               if (lastRenamed != targetDisplayName || lastRoom != roomNo) {
-                Logger.i('[TemplateManager] Room or target name changed ($lastRoom → $roomNo). Updating TV device name to: $targetDisplayName');
+                Logger.i(
+                  '[TemplateManager] Room or target name changed ($lastRoom → $roomNo). Updating TV device name to: $targetDisplayName',
+                );
                 await DeviceInfoService.setDeviceName(targetDisplayName);
-                await SharedPrefs.setString('last_renamed_device_name', targetDisplayName);
+                await SharedPrefs.setString(
+                  'last_renamed_device_name',
+                  targetDisplayName,
+                );
                 await SharedPrefs.setString('last_configured_room_no', roomNo);
               }
 
@@ -347,7 +391,9 @@ class TemplateManagerService {
               devMap['tv_name'] = targetDisplayName;
               // Persist for native Android device name + JS injection
               await SharedPrefs.setString('tv_display_name', targetDisplayName);
-              Logger.i('[TemplateManager] tv_display_name → $targetDisplayName (room=$roomNo, hotel=$hotelName)');
+              Logger.i(
+                '[TemplateManager] tv_display_name → $targetDisplayName (room=$roomNo, hotel=$hotelName)',
+              );
             }
 
             dataMap['device'] = devMap;
@@ -397,7 +443,10 @@ class TemplateManagerService {
 
   /// Collects remote image URLs that still need caching (skips ones already
   /// rewritten to cached_media/).
-  static Future<void> _collectPendingUrls(dynamic node, List<String> out) async {
+  static Future<void> _collectPendingUrls(
+    dynamic node,
+    List<String> out,
+  ) async {
     if (node is Map) {
       for (final v in node.values) {
         await _collectPendingUrls(v, out);
@@ -460,48 +509,64 @@ class TemplateManagerService {
 
   /// Checks the backend for a new template version, and updates silently if available.
   /// Returns 0 for no changes, 1 if only JSON data changed, and 2 if the template was updated.
-  static Future<int> checkAndUpdateTemplateSilent({Function(double)? onProgress}) async {
+  static Future<int> checkAndUpdateTemplateSilent({
+    Function(double)? onProgress,
+  }) async {
     if (_isUpdating) {
-      Logger.i('[TemplateManager] Update check/download is already in progress. Ignoring duplicate call.');
+      Logger.i(
+        '[TemplateManager] Update check/download is already in progress. Ignoring duplicate call.',
+      );
       return 0;
     }
     _isUpdating = true;
     try {
       Logger.i('[TemplateManager] Checking for template updates...');
       final ApiClient apiClient = ApiClient();
-      
+
       final response = await apiClient.get(
         ApiConstants.checkTemplateVersionUri,
         enableRetry: false,
       );
 
-      if (response.statusCode == 401 || 
-          (response.data is Map && 
-           response.data['status'] == false && 
-           response.data['message']?.toString().toLowerCase().contains('unauthenticated') == true)) {
+      if (response.statusCode == 401 ||
+          (response.data is Map &&
+              response.data['status'] == false &&
+              response.data['message']?.toString().toLowerCase().contains(
+                    'unauthenticated',
+                  ) ==
+                  true)) {
         Logger.w('[TemplateManager] Unauthenticated! Token is invalid.');
         return -1;
       }
 
-      if (response.statusCode == 403 || 
-          (response.data is Map && 
-           (response.data['error_code'] == 'DEMO_EXPIRED' || 
-            response.data['message']?.toString().toLowerCase().contains('expired') == true))) {
+      if (response.statusCode == 403 ||
+          (response.data is Map &&
+              (response.data['error_code'] == 'DEMO_EXPIRED' ||
+                  response.data['message']?.toString().toLowerCase().contains(
+                        'expired',
+                      ) ==
+                      true))) {
         Logger.w('[TemplateManager] Demo expired! 403 received from server.');
         return -3;
       }
 
-      if (response.statusCode == 200 && response.data != null && response.data['status'] == true) {
+      if (response.statusCode == 200 &&
+          response.data != null &&
+          response.data['status'] == true) {
         final dataMap = response.data['data'] as Map<String, dynamic>?;
-        final token = dataMap?['auth']?['token']?.toString() ??
+        final token =
+            dataMap?['auth']?['token']?.toString() ??
             dataMap?['token']?.toString() ??
             response.data['token']?.toString();
         if (token != null && token.isNotEmpty) {
           await TokenManager.saveToken(token);
         }
 
-        final templateData = (dataMap?['template'] ?? response.data['template']) as Map<String, dynamic>?;
-        final String? latestVersion = templateData?['latest_version']?.toString();
+        final templateData =
+            (dataMap?['template'] ?? response.data['template'])
+                as Map<String, dynamic>?;
+        final String? latestVersion = templateData?['latest_version']
+            ?.toString();
         final String? downloadUrl = templateData?['download_url'];
 
         // Check if data actually changed (ignore volatile timestamp/token fields)
@@ -514,25 +579,37 @@ class TemplateManagerService {
         await SharedPrefs.setString(AppConstants.tvLoginDataKey, newDataStr);
         await regenerateDataJson();
 
-        if (latestVersion == null || downloadUrl == null || downloadUrl.isEmpty) {
-          Logger.w('[TemplateManager] Update check returned empty version or download URL.');
+        if (latestVersion == null ||
+            downloadUrl == null ||
+            downloadUrl.isEmpty) {
+          Logger.w(
+            '[TemplateManager] Update check returned empty version or download URL.',
+          );
           return dataChanged ? 1 : 0;
         }
 
-        final currentVersion = SharedPrefs.getString(AppConstants.templateVersionKey) ?? '';
+        final currentVersion =
+            SharedPrefs.getString(AppConstants.templateVersionKey) ?? '';
         final currentTemplateId = SharedPrefs.getString('template_id') ?? '';
-        final String? latestTemplateId = templateData?['template_id']?.toString();
+        final String? latestTemplateId = templateData?['template_id']
+            ?.toString();
 
-        Logger.i('[TemplateManager] Current templateId: $currentTemplateId, Latest templateId: $latestTemplateId');
-        Logger.i('[TemplateManager] Current version: $currentVersion, Latest version: $latestVersion');
+        Logger.i(
+          '[TemplateManager] Current templateId: $currentTemplateId, Latest templateId: $latestTemplateId',
+        );
+        Logger.i(
+          '[TemplateManager] Current version: $currentVersion, Latest version: $latestVersion',
+        );
 
         // Step 1: Template ID changed → download karo
-        final bool templateIdChanged = latestTemplateId != null &&
+        final bool templateIdChanged =
+            latestTemplateId != null &&
             latestTemplateId.isNotEmpty &&
             latestTemplateId != currentTemplateId;
 
         // Step 2: Template ID same → version string compare karo
-        final bool versionChanged = !templateIdChanged &&
+        final bool versionChanged =
+            !templateIdChanged &&
             latestVersion.isNotEmpty &&
             latestVersion != currentVersion;
 
@@ -543,21 +620,31 @@ class TemplateManagerService {
           final reason = templateIdChanged
               ? 'Template ID changed ($currentTemplateId → $latestTemplateId)'
               : versionChanged
-                  ? 'Version changed ($currentVersion → $latestVersion)'
-                  : 'Template files missing';
+              ? 'Version changed ($currentVersion → $latestVersion)'
+              : 'Template files missing';
           Logger.i('[TemplateManager] Download triggered: $reason');
           // Save template_id BEFORE download to prevent parallel re-trigger
           if (latestTemplateId != null && latestTemplateId.isNotEmpty) {
             await SharedPrefs.setString('template_id', latestTemplateId);
           }
-          await _downloadAndExtractTemplate(downloadUrl, latestVersion, onProgress: onProgress);
+          await _downloadAndExtractTemplate(
+            downloadUrl,
+            latestVersion,
+            onProgress: onProgress,
+          );
           return 2; // Return 2 because template updated
         } else {
-          Logger.i('[TemplateManager] Template is already up to date (ID: $currentTemplateId, Version: $currentVersion). Skipping download.');
-          return dataChanged ? 1 : 0; // Return 1 if JSON data changed, otherwise 0
+          Logger.i(
+            '[TemplateManager] Template is already up to date (ID: $currentTemplateId, Version: $currentVersion). Skipping download.',
+          );
+          return dataChanged
+              ? 1
+              : 0; // Return 1 if JSON data changed, otherwise 0
         }
       } else {
-        Logger.w('[TemplateManager] Update check response invalid or template inactive.');
+        Logger.w(
+          '[TemplateManager] Update check response invalid or template inactive.',
+        );
       }
     } catch (e) {
       Logger.e('[TemplateManager] Error checking template updates: $e');
@@ -566,7 +653,8 @@ class TemplateManagerService {
           return -1;
         }
         if (e.response?.statusCode == 403 ||
-            (e.response?.data is Map && e.response?.data['error_code'] == 'DEMO_EXPIRED')) {
+            (e.response?.data is Map &&
+                e.response?.data['error_code'] == 'DEMO_EXPIRED')) {
           return -3;
         }
       }
@@ -577,14 +665,22 @@ class TemplateManagerService {
   }
 
   /// Public wrapper to download template from a specific URL and version
-  static Future<void> downloadTemplateFromUrl(String url, String newVersion, {Function(double)? onProgress}) async {
+  static Future<void> downloadTemplateFromUrl(
+    String url,
+    String newVersion, {
+    Function(double)? onProgress,
+  }) async {
     await _downloadAndExtractTemplate(url, newVersion, onProgress: onProgress);
   }
 
   static Completer<bool>? _activeDownloadCompleter;
 
   /// Downloads the template ZIP, unzips it into the template directory, and deletes the ZIP file.
-  static Future<void> _downloadAndExtractTemplate(String url, String newVersion, {Function(double)? onProgress}) async {
+  static Future<void> _downloadAndExtractTemplate(
+    String url,
+    String newVersion, {
+    Function(double)? onProgress,
+  }) async {
     final docDir = await getApplicationDocumentsDirectory();
     final uniqueSuffix = DateTime.now().millisecondsSinceEpoch;
     final tempZipPath = p.join(docDir.path, 'temp_template_$uniqueSuffix.zip');
@@ -636,22 +732,32 @@ class TemplateManagerService {
       final directIndex = File(p.join(tempExtractDir.path, 'index.html'));
       if (!directIndex.existsSync()) {
         try {
-          final allEntities = tempExtractDir.listSync(recursive: true, followLinks: false);
+          final allEntities = tempExtractDir.listSync(
+            recursive: true,
+            followLinks: false,
+          );
           for (final entity in allEntities) {
-            if (entity is File && p.basename(entity.path).toLowerCase() == 'index.html') {
+            if (entity is File &&
+                p.basename(entity.path).toLowerCase() == 'index.html') {
               targetDirToMove = entity.parent;
-              Logger.i('[TemplateManager] Detected template root directory with index.html at: ${targetDirToMove.path}');
+              Logger.i(
+                '[TemplateManager] Detected template root directory with index.html at: ${targetDirToMove.path}',
+              );
               break;
             }
           }
         } catch (findErr) {
-          Logger.w('[TemplateManager] Failed to search for index.html in extracted tree: $findErr');
+          Logger.w(
+            '[TemplateManager] Failed to search for index.html in extracted tree: $findErr',
+          );
         }
       }
 
       final checkIndex = File(p.join(targetDirToMove.path, 'index.html'));
       if (!checkIndex.existsSync() || checkIndex.lengthSync() == 0) {
-        Logger.e('[TemplateManager] Extracted zip did not produce a valid index.html! Aborting swap.');
+        Logger.e(
+          '[TemplateManager] Extracted zip did not produce a valid index.html! Aborting swap.',
+        );
         return;
       }
 
@@ -660,7 +766,9 @@ class TemplateManagerService {
       // Preserve offline media cache across template updates.
       // cached_media/ is NOT part of the template ZIP — it is device-local,
       // so wiping it would force every image to be re-downloaded.
-      final cachedMediaDir = Directory(p.join(finalTemplateDir.path, 'cached_media'));
+      final cachedMediaDir = Directory(
+        p.join(finalTemplateDir.path, 'cached_media'),
+      );
       Directory? preservedCache;
       if (await cachedMediaDir.exists()) {
         final preservePath = p.join(docDir.path, 'cached_media_preserve');
@@ -674,11 +782,15 @@ class TemplateManagerService {
           } catch (renameErr) {
             // Cross-device/lock rename can fail — fall back to copy so the
             // cache still survives the template directory wipe below.
-            Logger.w('[TemplateManager] Preserve rename failed ($renameErr). Copying...');
+            Logger.w(
+              '[TemplateManager] Preserve rename failed ($renameErr). Copying...',
+            );
             await _copyDirectory(cachedMediaDir, preserveDir);
           }
           preservedCache = preserveDir;
-          Logger.i('[TemplateManager] Offline media cache preserved before template swap.');
+          Logger.i(
+            '[TemplateManager] Offline media cache preserved before template swap.',
+          );
         } catch (e) {
           Logger.w('[TemplateManager] Failed to preserve cached_media: $e');
           preservedCache = null;
@@ -710,15 +822,21 @@ class TemplateManagerService {
             await dest.delete(recursive: true);
           }
           await preservedCache.rename(dest.path);
-          Logger.i('[TemplateManager] Offline media cache restored after template swap.');
+          Logger.i(
+            '[TemplateManager] Offline media cache restored after template swap.',
+          );
         } catch (e) {
-          Logger.w('[TemplateManager] Rename restore failed ($e). Falling back to copy...');
+          Logger.w(
+            '[TemplateManager] Rename restore failed ($e). Falling back to copy...',
+          );
           try {
             if (!await dest.exists()) {
               await _copyDirectory(preservedCache, dest);
             }
             await preservedCache.delete(recursive: true);
-            Logger.i('[TemplateManager] Offline media cache restored (copy) after template swap.');
+            Logger.i(
+              '[TemplateManager] Offline media cache restored (copy) after template swap.',
+            );
           } catch (e2) {
             // Keep the preserved copy on disk rather than deleting it —
             // a later run can still recover it, and images must not vanish.
@@ -742,13 +860,18 @@ class TemplateManagerService {
       // Regenerate data.json with latest login data
       await regenerateDataJson();
 
-      Logger.i('[TemplateManager] Template updated successfully to version $newVersion.');
+      Logger.i(
+        '[TemplateManager] Template updated successfully to version $newVersion.',
+      );
     } catch (e) {
       Logger.e('[TemplateManager] Error unzipping or downloading template: $e');
     }
   }
 
-  static Future<void> _copyDirectory(Directory source, Directory destination) async {
+  static Future<void> _copyDirectory(
+    Directory source,
+    Directory destination,
+  ) async {
     await destination.create(recursive: true);
     await for (final entity in source.list(recursive: false)) {
       final newPath = p.join(destination.path, p.basename(entity.path));
@@ -777,12 +900,15 @@ class TemplateManagerService {
         .trim();
   }
 
-
   /// Downloads and extracts the template using details saved in local storage (e.g. after login)
   /// Returns true if index.html exists and is valid after download/extraction.
-  static Future<bool> downloadTemplateFromSavedData({Function(double)? onProgress}) async {
+  static Future<bool> downloadTemplateFromSavedData({
+    Function(double)? onProgress,
+  }) async {
     if (_activeDownloadCompleter != null) {
-      Logger.i('[TemplateManager] Another download is already in progress. Awaiting it...');
+      Logger.i(
+        '[TemplateManager] Another download is already in progress. Awaiting it...',
+      );
       return await _activeDownloadCompleter!.future;
     }
     final completer = Completer<bool>();
@@ -802,25 +928,35 @@ class TemplateManagerService {
       }
       final dataMap = decoded as Map<String, dynamic>;
       final innerData = dataMap['data'] as Map<String, dynamic>?;
-      final templateData = ((innerData != null && innerData['template'] is Map)
-          ? innerData['template']
-          : (dataMap['template'] is Map ? dataMap['template'] : null)) as Map<String, dynamic>?;
+      final templateData =
+          ((innerData != null && innerData['template'] is Map)
+                  ? innerData['template']
+                  : (dataMap['template'] is Map ? dataMap['template'] : null))
+              as Map<String, dynamic>?;
 
       final String? latestVersion = templateData?['latest_version']?.toString();
       final String? downloadUrl = templateData?['download_url']?.toString();
 
       if (latestVersion == null || downloadUrl == null || downloadUrl.isEmpty) {
-        Logger.w('[TemplateManager] Template version or download URL not found in login data.');
+        Logger.w(
+          '[TemplateManager] Template version or download URL not found in login data.',
+        );
         completer.complete(false);
         return false;
       }
 
-      await _downloadAndExtractTemplate(downloadUrl, latestVersion, onProgress: onProgress);
+      await _downloadAndExtractTemplate(
+        downloadUrl,
+        latestVersion,
+        onProgress: onProgress,
+      );
       final bool downloaded = await isTemplateDownloaded();
       completer.complete(downloaded);
       return downloaded;
     } catch (e) {
-      Logger.e('[TemplateManager] Error downloading template from saved data: $e');
+      Logger.e(
+        '[TemplateManager] Error downloading template from saved data: $e',
+      );
       completer.complete(false);
       return false;
     } finally {

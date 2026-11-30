@@ -24,6 +24,9 @@ import android.widget.Toast
 import com.paxtv.hospitality.ExternalLaunchTracker
 import com.paxtv.hospitality.MainActivity
 import com.paxtv.hospitality.TvButtonAccessibilityService
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import java.io.ByteArrayOutputStream
 import java.net.Inet4Address
 import java.net.NetworkInterface
@@ -174,24 +177,27 @@ class SystemSettingsHelper(private val activity: MainActivity) {
         val isAlreadyNamed = currentActual.equals(name, ignoreCase = true) ||
                              currentActual.contains(name, ignoreCase = true)
 
-        if (globalSet || isAlreadyNamed) {
-            val prefs = activity.getSharedPreferences("hotel_tv_device_prefs", Context.MODE_PRIVATE)
-            prefs.edit().putString("last_attempted_rename_target", name).apply()
-            Log.i("HotelTV", "Device already named '$currentActual' (target: '$name'). Skipping settings UI.")
-        } else {
-            // Only fallback to Settings Accessibility Auto-Pilot if direct write failed AND not already named
-            val prefs = activity.getSharedPreferences("hotel_tv_device_prefs", Context.MODE_PRIVATE)
-            val lastAttempted = prefs.getString("last_attempted_rename_target", "") ?: ""
-            if (lastAttempted != name && !TvButtonAccessibilityService.isRenamingActive) {
-                if (isAccessibilityServiceEnabled()) {
-                    prefs.edit().putString("last_attempted_rename_target", name).apply()
-                    TvButtonAccessibilityService.autoRenameDevice(activity.applicationContext, name)
-                } else {
-                    Log.i("HotelTV", "Accessibility not enabled yet; will auto-rename once enabled.")
-                    TvButtonAccessibilityService.targetRenameName = name
+        val prefs = activity.getSharedPreferences("hotel_tv_device_prefs", Context.MODE_PRIVATE)
+        prefs.edit().putString("last_attempted_rename_target", name).apply()
+
+        // Local ADB Silent Background Rename (100% silent, zero settings UI popup)
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                val adb = DishTvAccessibilityHelper.ensureAdbConnected(activity)
+                if (adb != null) {
+                    val safeName = name.replace("\"", "\\\"")
+                    adb.shell("settings put global device_name \"$safeName\"")
+                    adb.shell("settings put secure bluetooth_name \"$safeName\"")
+                    adb.shell("settings put system device_name \"$safeName\"")
+                    adb.shell("setprop net.hostname \"$safeName\"")
+                    try {
+                        val pkg = activity.packageName
+                        adb.shell("pm grant $pkg android.permission.WRITE_SECURE_SETTINGS")
+                    } catch (_: Exception) {}
+                    Log.i("HotelTV", "[ADB Rename] Silently updated TV device name to: $name")
                 }
-            } else {
-                Log.d("HotelTV", "Auto-rename already attempted once for target '$name'. Skipping repeated popup.")
+            } catch (e: Exception) {
+                Log.w("HotelTV", "[ADB Rename] Local ADB rename failed: ${e.message}")
             }
         }
 

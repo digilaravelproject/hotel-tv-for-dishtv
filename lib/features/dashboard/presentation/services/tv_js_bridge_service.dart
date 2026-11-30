@@ -110,6 +110,79 @@ class TvJsBridgeService {
 })();
 ''';
 
+  /// In-app Settings (PIN password authentication) trigger script
+  static const String openThemeSettingsScript = '''
+(function() {
+  try {
+    if (window.tvAppInstance) {
+      if (typeof window.tvAppInstance.openSettingsAuth === 'function') {
+        window.tvAppInstance.openSettingsAuth();
+      } else if (typeof window.tvAppInstance.navigate === 'function') {
+        window.tvAppInstance.navigate('settings');
+      } else {
+        window.tvAppInstance.currentView = 'settings';
+        window.tvAppInstance.settingsStep = 'auth';
+        window.tvAppInstance.settingsPin = '';
+      }
+      return true;
+    }
+  } catch (e) {
+    console.error('[Settings] Error opening settings auth:', e);
+  }
+  return false;
+})();
+''';
+
+  /// In-app Applications view trigger script
+  static const String openThemeApplicationsScript = '''
+(function() {
+  try {
+    if (window.tvAppInstance) {
+      if (typeof window.tvAppInstance.navigate === 'function') {
+        window.tvAppInstance.navigate('apps');
+      } else {
+        window.tvAppInstance.currentView = 'apps';
+        window.tvAppInstance.activeAppFocusIndex = 0;
+        if (typeof window.tvAppInstance.syncInstalledApps === 'function') {
+          window.tvAppInstance.syncInstalledApps();
+        }
+        if (typeof window.tvAppInstance.focusCurrentApp === 'function') {
+          window.tvAppInstance.focusCurrentApp();
+        }
+      }
+      return true;
+    }
+  } catch (e) {
+    console.error('[Apps] Error opening applications:', e);
+  }
+  return false;
+})();
+''';
+
+  /// In-app Live TV / Dish TV trigger script
+  static const String triggerThemeLiveTvScript = '''
+(function() {
+  try {
+    if (window.tvAppInstance) {
+      if (typeof window.tvAppInstance.launchDefaultLiveTv === 'function') {
+        window.tvAppInstance.launchDefaultLiveTv();
+        return true;
+      } else if (typeof window.tvAppInstance.navigate === 'function') {
+        window.tvAppInstance.navigate('livetv');
+        return true;
+      }
+    }
+    if (window.flutterBridge && typeof window.flutterBridge.launchIptv === 'function') {
+      window.flutterBridge.launchIptv('iptv', 'iptv/all.json');
+      return true;
+    }
+  } catch (e) {
+    console.error('[LiveTV] Error launching Live TV:', e);
+  }
+  return false;
+})();
+''';
+
   /// Comprehensive page load initialization script injected on page finished:
   /// - Fix static '6.0' template version in DOM
   /// - Register triggerTVBack, triggerTVHome, isTVAtHome navigation helpers
@@ -738,6 +811,48 @@ class TvJsBridgeService {
     } catch (e) {
       Logger.e('[TvJsBridgeService] Error in JS home check: $e');
       return true;
+    }
+  }
+
+  /// Opens Hotel TV Theme Settings (with 6-digit PIN authentication prompt)
+  static Future<bool> openThemeSettings(WebViewController? controller) async {
+    if (controller == null) return false;
+    try {
+      final Object? result = await controller.runJavaScriptReturningResult(
+        openThemeSettingsScript,
+      );
+      return result == true || result == 'true' || result == 1 || result == '1';
+    } catch (e) {
+      Logger.e('[TvJsBridgeService] Error opening theme settings: $e');
+      return false;
+    }
+  }
+
+  /// Opens Hotel TV Theme Applications screen (OTT apps grid)
+  static Future<bool> openThemeApplications(WebViewController? controller) async {
+    if (controller == null) return false;
+    try {
+      final Object? result = await controller.runJavaScriptReturningResult(
+        openThemeApplicationsScript,
+      );
+      return result == true || result == 'true' || result == 1 || result == '1';
+    } catch (e) {
+      Logger.e('[TvJsBridgeService] Error opening theme applications: $e');
+      return false;
+    }
+  }
+
+  /// Triggers Hotel TV Live TV / Dish TV process
+  static Future<bool> triggerThemeLiveTv(WebViewController? controller) async {
+    if (controller == null) return false;
+    try {
+      final Object? result = await controller.runJavaScriptReturningResult(
+        triggerThemeLiveTvScript,
+      );
+      return result == true || result == 'true' || result == 1 || result == '1';
+    } catch (e) {
+      Logger.e('[TvJsBridgeService] Error launching Live TV: $e');
+      return false;
     }
   }
 
