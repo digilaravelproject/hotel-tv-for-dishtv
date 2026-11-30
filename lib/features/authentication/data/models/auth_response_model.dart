@@ -20,7 +20,7 @@ class AuthResponseModel {
   factory AuthResponseModel.fromJson(Map<String, dynamic> json) {
     return AuthResponseModel(
       success: json['success'] ?? false,
-      message: json['message']?.toString(), // ✅ Safe conversion
+      message: json['message']?.toString(), // Safe conversion
       otp: json['otp']?.toString(),
       token: json['token']?.toString(),
       user: json['user'] != null ? UserModel.fromJson(json['user']) : null,

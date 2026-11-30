@@ -53,7 +53,7 @@ class TvButtonAccessibilityService : AccessibilityService() {
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
                 }
                 context.startActivity(intent)
-                Log.i("TvAccessibilityService", "🚀 [AutoRename] Launched DEVICE_NAME for target: '$name'. Screen will remain open for at least 60s for manual choice before automated fallback.")
+                Log.i("TvAccessibilityService", "[AutoRename] Launched DEVICE_NAME for target: '$name'. Screen will remain open for at least 60s for manual choice before automated fallback.")
             } catch (e: Exception) {
                 Log.w("TvAccessibilityService", "Failed to launch DEVICE_NAME: ${e.message}")
                 isRenamingActive = false
@@ -62,7 +62,7 @@ class TvButtonAccessibilityService : AccessibilityService() {
             // Safety watchdog: reset if settings screen hangs or is closed
             Handler(Looper.getMainLooper()).postDelayed({
                 if (isRenamingActive) {
-                    Log.w("TvAccessibilityService", "⏱️ [AutoRename] Watchdog timeout after 85s. Resetting.")
+                    Log.w("TvAccessibilityService", "⏱[AutoRename] Watchdog timeout after 85s. Resetting.")
                     isRenamingActive = false
                     serviceInstance?.bringAppToFront()
                 }
@@ -108,7 +108,7 @@ class TvButtonAccessibilityService : AccessibilityService() {
     override fun onServiceConnected() {
         super.onServiceConnected()
         serviceInstance = this
-        Log.i(TAG, "✅ TvButtonAccessibilityService connected and ready")
+        Log.i(TAG, "TvButtonAccessibilityService connected and ready")
         DishTvAccessibilityHelper.preWarmAdb(applicationContext)
         targetRenameName?.let { name ->
             val cur = try { Settings.Global.getString(contentResolver, "device_name") } catch (_: Exception) { null }
@@ -151,7 +151,7 @@ class TvButtonAccessibilityService : AccessibilityService() {
 
             // 0. Block Google Assistant Voice Search (Katniss) popup immediately!
             if (packageName.contains("katniss") || packageName.contains("assistant")) {
-                Log.w(TAG, "🚫 [Voice Block] Google Assistant/Katniss opened ($packageName). Dismissing immediately!")
+                Log.w(TAG, "[Voice Block] Google Assistant/Katniss opened ($packageName). Dismissing immediately!")
                 performGlobalAction(GLOBAL_ACTION_BACK)
                 return
             }
@@ -182,7 +182,7 @@ class TvButtonAccessibilityService : AccessibilityService() {
             // 2. Unauthorized Settings backdoor check (e.g. Google Assistant voice command "Open Settings"):
             // If a settings window opens but ExternalLaunchTracker is NOT active, dismiss it immediately!
             if (isSettingsPackage(packageName)) {
-                Log.w(TAG, "🚨 [Backdoor Block] Unauthorized Settings opened ($packageName) via Google Assistant/voice. Dismissing and returning to Hotel TV!")
+                Log.w(TAG, "[Backdoor Block] Unauthorized Settings opened ($packageName) via Google Assistant/voice. Dismissing and returning to Hotel TV!")
                 bringAppToFront()
                 return
             }
@@ -369,7 +369,7 @@ class TvButtonAccessibilityService : AccessibilityService() {
             else -> false
         }
         if (isBlockedKey) {
-            Log.d(TAG, "🚫 [0ms Drop] Blocked key consumed at OS level: keyCode=$keyCode")
+            Log.d(TAG, "[0ms Drop] Blocked key consumed at OS level: keyCode=$keyCode")
             return true // Immediately consume on BOTH ACTION_DOWN and ACTION_UP
         }
 
@@ -416,7 +416,7 @@ class TvButtonAccessibilityService : AccessibilityService() {
     private fun finishAutoRenameAfterClick() {
         mainHandler.postDelayed({
             val updated = try { Settings.Global.getString(contentResolver, "device_name") } catch (_: Exception) { null }
-            Log.i(TAG, "🤖 [AutoRename] Result after auto-click: $updated")
+            Log.i(TAG, "[AutoRename] Result after auto-click: $updated")
             isRenamingActive = false
             mainHandler.postDelayed({ bringAppToFront() }, 2000)
         }, 1500)
@@ -436,7 +436,7 @@ class TvButtonAccessibilityService : AccessibilityService() {
         } catch (_: Exception) { null }
         if (currentSysName != null && (currentSysName.trim().equals(targetName.trim(), ignoreCase = true) ||
             currentSysName.contains(targetName.trim(), ignoreCase = true))) {
-            Log.i(TAG, "🎉 [AutoRename] Device already renamed to: $currentSysName. Done!")
+            Log.i(TAG, "[AutoRename] Device already renamed to: $currentSysName. Done!")
             isRenamingActive = false
             mainHandler.postDelayed({ bringAppToFront() }, 500)
             return
@@ -457,7 +457,7 @@ class TvButtonAccessibilityService : AccessibilityService() {
                         putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, targetName)
                     }
                     editNode.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
-                    Log.i(TAG, "🤖 [AutoRename] Step 3: Set EditText text to '$targetName'")
+                    Log.i(TAG, "[AutoRename] Step 3: Set EditText text to '$targetName'")
                 }
 
                 isRenameEditTextSubmitted = true
@@ -476,7 +476,7 @@ class TvButtonAccessibilityService : AccessibilityService() {
             if (text.equals(targetName, ignoreCase = true)) {
                 lastAutoPilotActionTime = now
                 clickNode(node)
-                Log.i(TAG, "🤖 [AutoRename] Clicked exact matching name: '$text'")
+                Log.i(TAG, "[AutoRename] Clicked exact matching name: '$text'")
                 finishAutoRenameAfterClick()
                 return
             }
@@ -490,7 +490,7 @@ class TvButtonAccessibilityService : AccessibilityService() {
                 if (text.contains("custom")) {
                     lastAutoPilotActionTime = now
                     clickNode(node)
-                    Log.i(TAG, "🤖 [AutoRename] Step 2: Clicked custom name option")
+                    Log.i(TAG, "[AutoRename] Step 2: Clicked custom name option")
                     return
                 }
             }
@@ -503,7 +503,7 @@ class TvButtonAccessibilityService : AccessibilityService() {
             if (text.equals("Change", ignoreCase = true)) {
                 lastAutoPilotActionTime = now
                 clickNode(node)
-                Log.i(TAG, "🤖 [AutoRename] Step 1: Clicked 'Change'")
+                Log.i(TAG, "[AutoRename] Step 1: Clicked 'Change'")
                 return
             }
         }
@@ -537,7 +537,7 @@ class TvButtonAccessibilityService : AccessibilityService() {
                     }
                     for (dn in doneNodes) {
                         if (clickNode(dn)) {
-                            Log.i(TAG, "🤖 [AutoRename] Clicked IME action key: ${dn.contentDescription ?: dn.text}")
+                            Log.i(TAG, "[AutoRename] Clicked IME action key: ${dn.contentDescription ?: dn.text}")
                             clickedIme = true
                             break
                         }
@@ -566,7 +566,7 @@ class TvButtonAccessibilityService : AccessibilityService() {
                     }
                     for (sb in submitButtons) {
                         if (clickNode(sb)) {
-                            Log.i(TAG, "🤖 [AutoRename] Clicked Submit button: ${sb.text}")
+                            Log.i(TAG, "[AutoRename] Clicked Submit button: ${sb.text}")
                             clickedIme = true
                             break
                         }
@@ -580,14 +580,14 @@ class TvButtonAccessibilityService : AccessibilityService() {
             val enterX = dm.widthPixels * 0.90f
             val enterY = dm.heightPixels * 0.88f
             dispatchTap(enterX, enterY)
-            Log.i(TAG, "🤖 [AutoRename] Dispatched IME tap at fallback: ($enterX, $enterY)")
+            Log.i(TAG, "[AutoRename] Dispatched IME tap at fallback: ($enterX, $enterY)")
         }
 
         mainHandler.postDelayed({
             val updated = try {
                 Settings.Global.getString(contentResolver, "device_name")
             } catch (_: Exception) { null }
-            Log.i(TAG, "🤖 [AutoRename] Result after submit: Settings.Global device_name = $updated")
+            Log.i(TAG, "[AutoRename] Result after submit: Settings.Global device_name = $updated")
             isRenamingActive = false
             isRenameEditTextSubmitted = false
             mainHandler.postDelayed({ bringAppToFront() }, 2000)

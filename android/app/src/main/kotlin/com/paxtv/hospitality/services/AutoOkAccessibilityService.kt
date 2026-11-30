@@ -19,7 +19,7 @@ class AutoOkAccessibilityService : AccessibilityService() {
 
     override fun onServiceConnected() {
         super.onServiceConnected()
-        Log.i(TAG, "✅ AutoOkAccessibilityService connected. Pre-warming localhost ADB (127.0.0.1:5555)...")
+        Log.i(TAG, "AutoOkAccessibilityService connected. Pre-warming localhost ADB (127.0.0.1:5555)...")
         DishTvAccessibilityHelper.preWarmAdb(applicationContext)
     }
 

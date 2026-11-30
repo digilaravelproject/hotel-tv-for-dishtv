@@ -118,7 +118,7 @@ class ApiClient {
           }
         }
 
-        Logger.e('❌ $requestType request failed after $attempt attempts: $e');
+        Logger.e('$requestType request failed after $attempt attempts: $e');
         return ApiChecker.handleError(e);
       }
     }

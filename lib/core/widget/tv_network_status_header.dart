@@ -427,7 +427,7 @@ class _TvNetworkStatusHeaderState extends State<TvNetworkStatusHeader> {
       mainAxisSize: MainAxisSize.min,
       children: [
         if (widget.showSettings) ...[
-          // Settings Button (⚙️)
+          // Settings Button ()
           TvFocusable(
             focusNode: widget.settingsFocusNode,
             scaleFactor: 1.1,
@@ -462,7 +462,7 @@ class _TvNetworkStatusHeaderState extends State<TvNetworkStatusHeader> {
           const SizedBox(width: 12),
         ],
 
-        // Wi-Fi / Network Button (📶)
+        // Wi-Fi / Network Button ()
         TvFocusable(
           focusNode: widget.wifiFocusNode,
           scaleFactor: 1.1,

@@ -89,7 +89,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
         );
 
         if (response.statusCode == 200) {
-          // ✅ Add default message if not present
+          // Add default message if not present
           final responseData = response.data as Map<String, dynamic>;
           if (!responseData.containsKey('message')) {
             responseData['message'] = 'Profile updated successfully';
@@ -108,7 +108,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
           );
         }
       } catch (e) {
-        print('❌ Complete Profile Error: $e');
+        print('Complete Profile Error: $e');
         return ApiResponse.error(e.toString(), error: e);
       }
     }

@@ -60,16 +60,16 @@ class CastDiscoveryHelper(private val activity: MainActivity) {
 
             castNsdListener = object : NsdManager.RegistrationListener {
                 override fun onServiceRegistered(service: NsdServiceInfo) {
-                    Log.i("HotelTV", "✅ NSD mDNS Google Cast registered as: ${service.serviceName}")
+                    Log.i("HotelTV", "NSD mDNS Google Cast registered as: ${service.serviceName}")
                 }
                 override fun onRegistrationFailed(service: NsdServiceInfo, errorCode: Int) {
-                    Log.w("HotelTV", "⚠️ NSD Cast registration failed: $errorCode")
+                    Log.w("HotelTV", "NSD Cast registration failed: $errorCode")
                 }
                 override fun onServiceUnregistered(service: NsdServiceInfo) {
-                    Log.i("HotelTV", "ℹ️ NSD Cast service unregistered")
+                    Log.i("HotelTV", "ℹNSD Cast service unregistered")
                 }
                 override fun onUnregistrationFailed(service: NsdServiceInfo, errorCode: Int) {
-                    Log.w("HotelTV", "⚠️ NSD Cast unregistration failed: $errorCode")
+                    Log.w("HotelTV", "NSD Cast unregistration failed: $errorCode")
                 }
             }
             mgr.registerService(castInfo, NsdManager.PROTOCOL_DNS_SD, castNsdListener)
@@ -91,10 +91,10 @@ class CastDiscoveryHelper(private val activity: MainActivity) {
             }
             airplayNsdListener = object : NsdManager.RegistrationListener {
                 override fun onServiceRegistered(service: NsdServiceInfo) {
-                    Log.i("HotelTV", "✅ NSD mDNS AirPlay registered as: ${service.serviceName}")
+                    Log.i("HotelTV", "NSD mDNS AirPlay registered as: ${service.serviceName}")
                 }
                 override fun onRegistrationFailed(service: NsdServiceInfo, errorCode: Int) {
-                    Log.w("HotelTV", "⚠️ NSD AirPlay registration failed: $errorCode")
+                    Log.w("HotelTV", "NSD AirPlay registration failed: $errorCode")
                 }
                 override fun onServiceUnregistered(service: NsdServiceInfo) {}
                 override fun onUnregistrationFailed(service: NsdServiceInfo, errorCode: Int) {}
@@ -102,7 +102,7 @@ class CastDiscoveryHelper(private val activity: MainActivity) {
             mgr.registerService(airplayInfo, NsdManager.PROTOCOL_DNS_SD, airplayNsdListener)
 
         } catch (e: Exception) {
-            Log.w("HotelTV", "⚠️ registerNsdCastService error: ${e.message}")
+            Log.w("HotelTV", "registerNsdCastService error: ${e.message}")
         }
     }
 
@@ -141,7 +141,7 @@ class CastDiscoveryHelper(private val activity: MainActivity) {
                             name,
                             object : WifiP2pManager.ActionListener {
                                 override fun onSuccess() {
-                                    Log.i("HotelTV", "✅ Wi-Fi Direct (Miracast) name set to: $name")
+                                    Log.i("HotelTV", "Wi-Fi Direct (Miracast) name set to: $name")
                                 }
                                 override fun onFailure(reason: Int) {
                                     if (reason == 2 && retriesLeft > 0) { // 2 = BUSY: Channel binder connecting
@@ -153,7 +153,7 @@ class CastDiscoveryHelper(private val activity: MainActivity) {
                             }
                         )
                     } catch (e: Exception) {
-                        Log.w("HotelTV", "⚠️ Wi-Fi Direct invoke error: ${e.message}")
+                        Log.w("HotelTV", "Wi-Fi Direct invoke error: ${e.message}")
                     }
                 }
                 // Delay 800ms before first invocation so channel initialization finishes
@@ -163,7 +163,7 @@ class CastDiscoveryHelper(private val activity: MainActivity) {
                 success = true
             }
         } catch (e: Exception) {
-            Log.w("HotelTV", "⚠️ Wi-Fi Direct setDeviceName error: ${e.message}")
+            Log.w("HotelTV", "Wi-Fi Direct setDeviceName error: ${e.message}")
         }
         return success
     }

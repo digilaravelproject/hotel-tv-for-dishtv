@@ -46,7 +46,7 @@ class _AppStartupDeciderState extends State<AppStartupDecider> {
       // 2. User IS logged in: Check if Demo Mode or Paid Mode
       final bool isDemo = SharedPrefs.getBool(AppConstants.isDemoModeKey) ?? false;
       if (isDemo) {
-        // ❌ STRICT RULE: Skip Accessibility and Default Launcher consents in Demo Mode
+        // STRICT RULE: Skip Accessibility and Default Launcher consents in Demo Mode
         await _proceedToTemplateFlow();
         return;
       }

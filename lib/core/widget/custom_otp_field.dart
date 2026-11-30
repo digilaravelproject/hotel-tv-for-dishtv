@@ -135,8 +135,8 @@ class _CustomOtpFieldState extends State<CustomOtpField> {
 
     return InputDecoration(
       contentPadding: EdgeInsets.zero,
-      filled: !widget.isOutlined, // ✅ Outlined mode me false
-      fillColor: !widget.isOutlined ? fillColor : null, // ✅ Sirf filled mode me color
+      filled: !widget.isOutlined, // Outlined mode me false
+      fillColor: !widget.isOutlined ? fillColor : null, // Sirf filled mode me color
       enabledBorder: _buildBorder(isFocused: false, isFilled: isFilled, theme: theme),
       focusedBorder: _buildBorder(isFocused: true, isFilled: isFilled, theme: theme),
       border: _buildBorder(isFocused: false, isFilled: isFilled, theme: theme),

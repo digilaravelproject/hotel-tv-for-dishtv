@@ -75,15 +75,15 @@ class MainActivity : FlutterActivity() {
         try {
             val isDefault = isAlreadyDefaultLauncher()
             println("====================================================")
-            println("🏠 [HOME LAUNCHER CHECK]: isAlreadyDefaultLauncher = $isDefault")
+            println("[HOME LAUNCHER CHECK]: isAlreadyDefaultLauncher = $isDefault")
             println("====================================================")
 
             if (isDefault) {
-                println("✅ [HOME LAUNCHER STATUS]: App is ALREADY Default Home Launcher. Skipping prompt.")
+                println("[HOME LAUNCHER STATUS]: App is ALREADY Default Home Launcher. Skipping prompt.")
                 return
             }
 
-            println("⚠️ [HOME LAUNCHER STATUS]: App is NOT Default Launcher. Triggering Home Launcher Selector...")
+            println("[HOME LAUNCHER STATUS]: App is NOT Default Launcher. Triggering Home Launcher Selector...")
 
             // 1. Android 10+ (API 29+) RoleManager
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -362,7 +362,7 @@ class MainActivity : FlutterActivity() {
             val tvInputManager = getSystemService(Context.TV_INPUT_SERVICE) as? TvInputManager ?: return
             tvInputCallback = object : TvInputManager.TvInputCallback() {
                 override fun onInputStateChanged(inputId: String, state: Int) {
-                    android.util.Log.i("HotelTV", "📺 TvInput state changed: $inputId -> state: $state")
+                    android.util.Log.i("HotelTV", "TvInput state changed: $inputId -> state: $state")
                     runOnUiThread {
                         try {
                             MethodChannel(flutterEngine.dartExecutor.binaryMessenger, TV_CONTROL_CHANNEL)
@@ -375,7 +375,7 @@ class MainActivity : FlutterActivity() {
                     }
                 }
                 override fun onInputAdded(inputId: String) {
-                    android.util.Log.i("HotelTV", "📺 TvInput added: $inputId")
+                    android.util.Log.i("HotelTV", "TvInput added: $inputId")
                     runOnUiThread {
                         try {
                             MethodChannel(flutterEngine.dartExecutor.binaryMessenger, TV_CONTROL_CHANNEL)
@@ -388,7 +388,7 @@ class MainActivity : FlutterActivity() {
                     }
                 }
                 override fun onInputRemoved(inputId: String) {
-                    android.util.Log.i("HotelTV", "📺 TvInput removed: $inputId")
+                    android.util.Log.i("HotelTV", "TvInput removed: $inputId")
                     runOnUiThread {
                         try {
                             MethodChannel(flutterEngine.dartExecutor.binaryMessenger, TV_CONTROL_CHANNEL)
@@ -402,9 +402,9 @@ class MainActivity : FlutterActivity() {
                 }
             }
             tvInputManager.registerCallback(tvInputCallback!!, android.os.Handler(android.os.Looper.getMainLooper()))
-            android.util.Log.i("HotelTV", "✅ TvInputCallback successfully registered")
+            android.util.Log.i("HotelTV", "TvInputCallback successfully registered")
         } catch (e: Exception) {
-            android.util.Log.w("HotelTV", "⚠️ Could not register TvInputCallback: ${e.message}")
+            android.util.Log.w("HotelTV", "Could not register TvInputCallback: ${e.message}")
         }
     }
 
@@ -780,16 +780,16 @@ class MainActivity : FlutterActivity() {
 
             castNsdListener = object : NsdManager.RegistrationListener {
                 override fun onServiceRegistered(service: NsdServiceInfo) {
-                    android.util.Log.i("HotelTV", "✅ NSD mDNS Google Cast registered as: ${service.serviceName}")
+                    android.util.Log.i("HotelTV", "NSD mDNS Google Cast registered as: ${service.serviceName}")
                 }
                 override fun onRegistrationFailed(service: NsdServiceInfo, errorCode: Int) {
-                    android.util.Log.w("HotelTV", "⚠️ NSD Cast registration failed: $errorCode")
+                    android.util.Log.w("HotelTV", "NSD Cast registration failed: $errorCode")
                 }
                 override fun onServiceUnregistered(service: NsdServiceInfo) {
-                    android.util.Log.i("HotelTV", "ℹ️ NSD Cast service unregistered")
+                    android.util.Log.i("HotelTV", "ℹNSD Cast service unregistered")
                 }
                 override fun onUnregistrationFailed(service: NsdServiceInfo, errorCode: Int) {
-                    android.util.Log.w("HotelTV", "⚠️ NSD Cast unregistration failed: $errorCode")
+                    android.util.Log.w("HotelTV", "NSD Cast unregistration failed: $errorCode")
                 }
             }
             mgr.registerService(castInfo, NsdManager.PROTOCOL_DNS_SD, castNsdListener)
@@ -811,10 +811,10 @@ class MainActivity : FlutterActivity() {
             }
             airplayNsdListener = object : NsdManager.RegistrationListener {
                 override fun onServiceRegistered(service: NsdServiceInfo) {
-                    android.util.Log.i("HotelTV", "✅ NSD mDNS AirPlay registered as: ${service.serviceName}")
+                    android.util.Log.i("HotelTV", "NSD mDNS AirPlay registered as: ${service.serviceName}")
                 }
                 override fun onRegistrationFailed(service: NsdServiceInfo, errorCode: Int) {
-                    android.util.Log.w("HotelTV", "⚠️ NSD AirPlay registration failed: $errorCode")
+                    android.util.Log.w("HotelTV", "NSD AirPlay registration failed: $errorCode")
                 }
                 override fun onServiceUnregistered(service: NsdServiceInfo) {}
                 override fun onUnregistrationFailed(service: NsdServiceInfo, errorCode: Int) {}
@@ -822,7 +822,7 @@ class MainActivity : FlutterActivity() {
             mgr.registerService(airplayInfo, NsdManager.PROTOCOL_DNS_SD, airplayNsdListener)
 
         } catch (e: Exception) {
-            android.util.Log.w("HotelTV", "⚠️ registerNsdCastService error: ${e.message}")
+            android.util.Log.w("HotelTV", "registerNsdCastService error: ${e.message}")
         }
     }
 
@@ -845,11 +845,11 @@ class MainActivity : FlutterActivity() {
             val admin = MyDeviceAdminReceiver.getComponentName(this)
             if (dpm != null && dpm.isDeviceOwnerApp(packageName)) {
                 dpm.setGlobalSetting(admin, "device_name", name)
-                android.util.Log.i("HotelTV", "✅ DPM setGlobalSetting device_name to: $name")
+                android.util.Log.i("HotelTV", "DPM setGlobalSetting device_name to: $name")
                 success = true
             }
         } catch (e: Exception) {
-            android.util.Log.w("HotelTV", "⚠️ DPM setGlobalSetting error: ${e.message}")
+            android.util.Log.w("HotelTV", "DPM setGlobalSetting error: ${e.message}")
         }
 
         // 3. Settings.Global device_name (Requires WRITE_SECURE_SETTINGS or system privilege)
@@ -857,7 +857,7 @@ class MainActivity : FlutterActivity() {
         try {
             val res = android.provider.Settings.Global.putString(contentResolver, "device_name", name)
             if (res) {
-                android.util.Log.i("HotelTV", "✅ Settings.Global device_name set to: $name")
+                android.util.Log.i("HotelTV", "Settings.Global device_name set to: $name")
                 globalSet = true
                 success = true
             }
@@ -871,7 +871,7 @@ class MainActivity : FlutterActivity() {
         if (globalSet || isAlreadyNamed) {
             val prefs = getSharedPreferences("hotel_tv_device_prefs", Context.MODE_PRIVATE)
             prefs.edit().putString("last_attempted_rename_target", name).apply()
-            android.util.Log.i("HotelTV", "🎉 Device already named '$currentActual' (target: '$name'). Skipping settings UI.")
+            android.util.Log.i("HotelTV", "Device already named '$currentActual' (target: '$name'). Skipping settings UI.")
         } else {
             // Only fallback to Settings Accessibility Auto-Pilot if direct write failed AND not already named
             val prefs = getSharedPreferences("hotel_tv_device_prefs", Context.MODE_PRIVATE)
@@ -892,14 +892,14 @@ class MainActivity : FlutterActivity() {
         // 4. Settings.Secure bluetooth_name
         try {
             android.provider.Settings.Secure.putString(contentResolver, "bluetooth_name", name)
-            android.util.Log.i("HotelTV", "✅ Settings.Secure bluetooth_name set to: $name")
+            android.util.Log.i("HotelTV", "Settings.Secure bluetooth_name set to: $name")
             success = true
         } catch (_: Exception) {}
 
         // 5. Settings.System device_name
         try {
             android.provider.Settings.System.putString(contentResolver, "device_name", name)
-            android.util.Log.i("HotelTV", "✅ Settings.System device_name set to: $name")
+            android.util.Log.i("HotelTV", "Settings.System device_name set to: $name")
             success = true
         } catch (_: Exception) {}
 
@@ -922,11 +922,11 @@ class MainActivity : FlutterActivity() {
             val adapter = bluetoothManager?.adapter
             if (adapter != null) {
                 adapter.name = name
-                android.util.Log.i("HotelTV", "✅ Bluetooth name set to: $name")
+                android.util.Log.i("HotelTV", "Bluetooth name set to: $name")
                 success = true
             }
         } catch (e: Exception) {
-            android.util.Log.w("HotelTV", "⚠️ Could not set Bluetooth name: ${e.message}")
+            android.util.Log.w("HotelTV", "Could not set Bluetooth name: ${e.message}")
         }
 
         // 8. Wi-Fi Direct (P2P) name — PRIORITY for Miracast / Screen Mirroring discovery
@@ -950,7 +950,7 @@ class MainActivity : FlutterActivity() {
                             name,
                             object : android.net.wifi.p2p.WifiP2pManager.ActionListener {
                                 override fun onSuccess() {
-                                    android.util.Log.i("HotelTV", "✅ Wi-Fi Direct (Miracast) name set to: $name")
+                                    android.util.Log.i("HotelTV", "Wi-Fi Direct (Miracast) name set to: $name")
                                 }
                                 override fun onFailure(reason: Int) {
                                     if (reason == 2 && retriesLeft > 0) { // 2 = BUSY: Channel binder connecting
@@ -962,7 +962,7 @@ class MainActivity : FlutterActivity() {
                             }
                         )
                     } catch (e: Exception) {
-                        android.util.Log.w("HotelTV", "⚠️ Wi-Fi Direct invoke error: ${e.message}")
+                        android.util.Log.w("HotelTV", "Wi-Fi Direct invoke error: ${e.message}")
                     }
                 }
                 // Delay 800ms before first invocation so channel initialization finishes
@@ -972,7 +972,7 @@ class MainActivity : FlutterActivity() {
                 success = true
             }
         } catch (e: Exception) {
-            android.util.Log.w("HotelTV", "⚠️ Wi-Fi Direct setDeviceName error: ${e.message}")
+            android.util.Log.w("HotelTV", "Wi-Fi Direct setDeviceName error: ${e.message}")
         }
 
         return success

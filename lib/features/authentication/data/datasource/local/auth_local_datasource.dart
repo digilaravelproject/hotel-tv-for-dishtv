@@ -20,44 +20,44 @@ class AuthLocalDataSourceImpl implements AuthLocalDataSource {
 
   @override
   Future<void> saveToken(String token) async {
-    print('💾 Saving token...');
+    print('Saving token...');
     await TokenManager.saveToken(token);
     await SharedPrefs.setBool(AppConstants.isLoggedInPref, true);
-    print('✅ Token saved');
+    print('Token saved');
   }
 
   @override
   Future<String?> getToken() async {
-    print('🔑 Getting token...');
+    print('Getting token...');
     final token = await TokenManager.getToken();
-    print('🔑 Token: ${token.isEmpty ? "empty" : "exists"}');
+    print('Token: ${token.isEmpty ? "empty" : "exists"}');
     return token.isEmpty ? null : token;
   }
 
   @override
   Future<void> saveUser(UserModel user) async {
-    print('💾 Saving user: ${user.toJson()}');
+    print('Saving user: ${user.toJson()}');
     final userJson = json.encode(user.toJson());
     final result = await SharedPrefs.setString(AppConstants.userDataPref, userJson);
-    print('✅ User saved: $result');
+    print('User saved: $result');
   }
 
   @override
   Future<UserModel?> getUser() async {
-    print('👤 Getting user...');
+    print('Getting user...');
     try {
       final userJson = SharedPrefs.getString(AppConstants.userDataPref);
-      print('👤 User JSON: $userJson');
+      print('User JSON: $userJson');
 
       if (userJson != null && userJson.isNotEmpty) {
         final user = UserModel.fromJson(json.decode(userJson));
-        print('✅ User found: ${user.name}');
+        print('User found: ${user.name}');
         return user;
       }
-      print('❌ No user data found');
+      print('No user data found');
       return null;
     } catch (e, stackTrace) {
-      print('❌ Error getting user: $e');
+      print('Error getting user: $e');
       print('Stack trace: $stackTrace');
       return null;
     }
@@ -65,23 +65,23 @@ class AuthLocalDataSourceImpl implements AuthLocalDataSource {
 
   @override
   Future<void> clearAuthData() async {
-    print('🗑️ Clearing auth data...');
+    print('Clearing auth data...');
     await TokenManager.clearToken();
     await SharedPrefs.remove(AppConstants.userDataPref);
     await SharedPrefs.remove(AppConstants.isLoggedInPref);
-    print('✅ Auth data cleared');
+    print('Auth data cleared');
   }
 
   @override
   Future<bool> isLoggedIn() async {
-    print('🔍 Checking if logged in...');
+    print('Checking if logged in...');
     try {
       final token = await getToken();
       final isLoggedIn = token != null && token.isNotEmpty;
-      print('🔍 Is logged in: $isLoggedIn');
+      print('Is logged in: $isLoggedIn');
       return isLoggedIn;
     } catch (e) {
-      print('❌ Error checking login status: $e');
+      print('Error checking login status: $e');
       return false;
     }
   }

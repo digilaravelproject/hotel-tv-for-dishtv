@@ -38,14 +38,14 @@ class UserModel {
       id: json['_id'] ?? json['id'],
       phoneNumber: json['phoneNumber'],
       name: json['name'],
-      avatar: json['avatar'] ?? '', // ✅ Default empty string
-      about: json['about'] ?? '', // ✅ Default empty string
+      avatar: json['avatar'] ?? '', // Default empty string
+      about: json['about'] ?? '', // Default empty string
       isOnline: json['isOnline'] ?? false,
       isNewUser: json['isNewUser'] ?? false,
       fcmToken: json['fcmToken'],
       currentChatWith: json['currentChatWith'],
-      contacts: json['contacts'] ?? [], // ✅ Default empty list
-      blockedUsers: json['blockedUsers'] ?? [], // ✅ Default empty list
+      contacts: json['contacts'] ?? [], // Default empty list
+      blockedUsers: json['blockedUsers'] ?? [], // Default empty list
       lastSeen: json['lastSeen'],
       createdAt: json['createdAt'],
       notificationSettings: json['notificationSettings'] != null

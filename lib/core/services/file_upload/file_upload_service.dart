@@ -53,8 +53,8 @@ class FileUploadService {
     Function(double)? onProgress,
   }) async {
     try {
-      print('📤 Uploading file: ${file.path}');
-      print('📤 Upload type: $type');
+      print('Uploading file: ${file.path}');
+      print('Upload type: $type');
 
       // Prepare multipart data
       final multipartBody = [
@@ -74,14 +74,14 @@ class FileUploadService {
         onSendProgress: (int sent, int total) {
           if (onProgress != null) {
             final progress = sent / total;
-            print('📊 Upload progress: ${(progress * 100).toStringAsFixed(1)}%');
+            print('Upload progress: ${(progress * 100).toStringAsFixed(1)}%');
             onProgress(progress);
           }
         },
       );
 
-      print('📥 Upload response status: ${response.statusCode}');
-      print('📥 Upload response data: ${response.data}');
+      print('Upload response status: ${response.statusCode}');
+      print('Upload response data: ${response.data}');
 
       if (response.statusCode == 200) {
         final data = response.data as Map<String, dynamic>;
@@ -91,7 +91,7 @@ class FileUploadService {
               .map((file) => UploadedFileModel.fromJson(file))
               .toList();
 
-          print('✅ File uploaded successfully: ${files.first.url}');
+          print('File uploaded successfully: ${files.first.url}');
 
           return ApiResponse.success(
             files,
@@ -113,7 +113,7 @@ class FileUploadService {
         );
       }
     } catch (e, stackTrace) {
-      print('❌ File Upload Error: $e');
+      print('File Upload Error: $e');
       print('Stack trace: $stackTrace');
       return ApiResponse.error(
         'Failed to upload file: ${e.toString()}',
@@ -132,8 +132,8 @@ class FileUploadService {
     Function(double)? onProgress,
   }) async {
     try {
-      print('📤 Uploading ${files.length} files');
-      print('📤 Upload type: $type');
+      print('Uploading ${files.length} files');
+      print('Upload type: $type');
 
       // Prepare multipart data for multiple files
       final multipartBody = files
@@ -153,14 +153,14 @@ class FileUploadService {
         onSendProgress: (int sent, int total) {
           if (onProgress != null) {
             final progress = sent / total;
-            print('📊 Upload progress: ${(progress * 100).toStringAsFixed(1)}%');
+            print('Upload progress: ${(progress * 100).toStringAsFixed(1)}%');
             onProgress(progress);
           }
         },
       );
 
-      print('📥 Upload response status: ${response.statusCode}');
-      print('📥 Upload response data: ${response.data}');
+      print('Upload response status: ${response.statusCode}');
+      print('Upload response data: ${response.data}');
 
       if (response.statusCode == 200) {
         final data = response.data as Map<String, dynamic>;
@@ -170,7 +170,7 @@ class FileUploadService {
               .map((file) => UploadedFileModel.fromJson(file))
               .toList();
 
-          print('✅ ${uploadedFiles.length} files uploaded successfully');
+          print('${uploadedFiles.length} files uploaded successfully');
 
           return ApiResponse.success(
             uploadedFiles,
@@ -192,7 +192,7 @@ class FileUploadService {
         );
       }
     } catch (e, stackTrace) {
-      print('❌ Multiple Files Upload Error: $e');
+      print('Multiple Files Upload Error: $e');
       print('Stack trace: $stackTrace');
       return ApiResponse.error(
         'Failed to upload files: ${e.toString()}',

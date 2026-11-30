@@ -26,7 +26,7 @@ class HdmiInputHelper(private val activity: MainActivity) {
             val tvInputManager = activity.getSystemService(Context.TV_INPUT_SERVICE) as? TvInputManager ?: return
             tvInputCallback = object : TvInputManager.TvInputCallback() {
                 override fun onInputStateChanged(inputId: String, state: Int) {
-                    Log.i("HotelTV", "📺 TvInput state changed: $inputId -> state: $state")
+                    Log.i("HotelTV", "TvInput state changed: $inputId -> state: $state")
                     activity.runOnUiThread {
                         try {
                             MethodChannel(flutterEngine.dartExecutor.binaryMessenger, TV_CONTROL_CHANNEL)
@@ -39,7 +39,7 @@ class HdmiInputHelper(private val activity: MainActivity) {
                     }
                 }
                 override fun onInputAdded(inputId: String) {
-                    Log.i("HotelTV", "📺 TvInput added: $inputId")
+                    Log.i("HotelTV", "TvInput added: $inputId")
                     activity.runOnUiThread {
                         try {
                             MethodChannel(flutterEngine.dartExecutor.binaryMessenger, TV_CONTROL_CHANNEL)
@@ -52,7 +52,7 @@ class HdmiInputHelper(private val activity: MainActivity) {
                     }
                 }
                 override fun onInputRemoved(inputId: String) {
-                    Log.i("HotelTV", "📺 TvInput removed: $inputId")
+                    Log.i("HotelTV", "TvInput removed: $inputId")
                     activity.runOnUiThread {
                         try {
                             MethodChannel(flutterEngine.dartExecutor.binaryMessenger, TV_CONTROL_CHANNEL)
@@ -66,9 +66,9 @@ class HdmiInputHelper(private val activity: MainActivity) {
                 }
             }
             tvInputManager.registerCallback(tvInputCallback!!, Handler(Looper.getMainLooper()))
-            Log.i("HotelTV", "✅ TvInputCallback successfully registered")
+            Log.i("HotelTV", "TvInputCallback successfully registered")
         } catch (e: Exception) {
-            Log.w("HotelTV", "⚠️ Could not register TvInputCallback: ${e.message}")
+            Log.w("HotelTV", "Could not register TvInputCallback: ${e.message}")
         }
     }
 

@@ -25,29 +25,29 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       Emitter<AuthState> emit,
       ) async {
     try {
-      print('🔍 Checking auth status...');
+      print('Checking auth status...');
       emit(AuthLoading());
 
       final isLoggedIn = await authRepository.isLoggedIn();
-      print('🔍 Is logged in: $isLoggedIn');
+      print('Is logged in: $isLoggedIn');
 
       if (isLoggedIn) {
         final user = await authRepository.getCachedUser();
-        print('🔍 Cached user: ${user?.toJson()}');
+        print('Cached user: ${user?.toJson()}');
 
         if (user != null) {
-          print('✅ User authenticated');
+          print('User authenticated');
           emit(Authenticated(user: user));
         } else {
-          print('❌ No cached user found, setting as unauthenticated');
+          print('No cached user found, setting as unauthenticated');
           emit(Unauthenticated());
         }
       } else {
-        print('❌ Not logged in');
+        print('Not logged in');
         emit(Unauthenticated());
       }
     } catch (e, stackTrace) {
-      print('❌ Error checking auth status: $e');
+      print('Error checking auth status: $e');
       print('Stack trace: $stackTrace');
       emit(Unauthenticated());
     }
@@ -143,23 +143,23 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
           'avatar': event.avatar,
       };
 
-      print('📤 Sending profile data: $profileData');
+      print('Sending profile data: $profileData');
 
       final response = await authRepository.completeProfile(profileData);
 
-      print('📥 Profile update response: ${response.data?.toJson()}');
+      print('Profile update response: ${response.data?.toJson()}');
 
       if (response.success && response.data?.user != null) {
-        print('✅ Profile updated successfully');
+        print('Profile updated successfully');
         emit(Authenticated(user: response.data!.user!));
       } else {
-        print('❌ Profile update failed: ${response.message ?? "Unknown error"}');
+        print('Profile update failed: ${response.message ?? "Unknown error"}');
         emit(ProfileSetupError(
           message: response.message ?? 'Failed to update profile',
         ));
       }
     } catch (e, stackTrace) {
-      print('❌ Error completing profile: $e');
+      print('Error completing profile: $e');
       print('Stack trace: $stackTrace');
       emit(ProfileSetupError(
         message: 'Failed to complete profile: ${e.toString()}',

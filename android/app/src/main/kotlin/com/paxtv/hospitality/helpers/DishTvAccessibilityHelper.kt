@@ -49,7 +49,7 @@ object DishTvAccessibilityHelper {
      * triggers the automated OK click.
      */
     fun arm() {
-        Log.i(TAG, "🎯 Auto-OK armed for next Dish TV session.")
+        Log.i(TAG, "Auto-OK armed for next Dish TV session.")
         armedFromPax = true
         hasSentOkForCurrentSession = false
     }
@@ -101,7 +101,7 @@ object DishTvAccessibilityHelper {
             Log.d(TAG, "Connecting to localhost ADB at $ADB_HOST:$ADB_PORT...")
             val connection = Dadb.create(ADB_HOST, ADB_PORT, keyPair)
             persistentDadb = connection
-            Log.i(TAG, "✅ Persistent localhost ADB connected successfully to $ADB_HOST:$ADB_PORT")
+            Log.i(TAG, "Persistent localhost ADB connected successfully to $ADB_HOST:$ADB_PORT")
             return connection
         } catch (e: Exception) {
             persistentDadb = null
@@ -138,7 +138,7 @@ object DishTvAccessibilityHelper {
                 hasSentOkForCurrentSession = true
                 armedFromPax = false
 
-                Log.i(TAG, "📺 Dish TV window state changed. Scheduling fast OK (keycode 23) in ${WINDOW_STATE_DELAY_MS}ms...")
+                Log.i(TAG, "Dish TV window state changed. Scheduling fast OK (keycode 23) in ${WINDOW_STATE_DELAY_MS}ms...")
                 handler.postDelayed({
                     sendKeycode23Fast(context.applicationContext)
                 }, WINDOW_STATE_DELAY_MS)
@@ -147,8 +147,9 @@ object DishTvAccessibilityHelper {
     }
 
     /**
-     * Automatically navigates to the 'Live TV' / 'Live' tab if the user has navigated
-     * away or on app launch.
+     * Automatically navigates to the 'Live' tab if the user is on 'Home', 'Search', 'Guide', or 'Apps',
+     * or clicks the 'Live' / 'Watch live' tab button.
+     * Matches Dish TV Smart+ top navigation header: [Search, Home, Live, Guide, Apps]
      */
     fun autoNavigateToLiveTab(rootNode: AccessibilityNodeInfo?): Boolean {
         if (rootNode == null) return false
@@ -156,30 +157,59 @@ object DishTvAccessibilityHelper {
         if (pkg != DISH_PACKAGE_NAME) return false
 
         try {
-            // 1. Check if "Live" tab is already selected/focused
+            // Priority 1: Direct click on exact "Live" tab in the top navigation bar
             val liveNodes = rootNode.findAccessibilityNodeInfosByText("Live")
             for (node in liveNodes) {
                 val text = node.text?.toString()?.trim() ?: ""
-                if (text.equals("Live", ignoreCase = true)) {
+                val contentDesc = node.contentDescription?.toString()?.trim() ?: ""
+                val matchesLive = text.equals("Live", ignoreCase = true) ||
+                                  contentDesc.equals("Live", ignoreCase = true) ||
+                                  text.equals("Live TV", ignoreCase = true)
+
+                if (matchesLive) {
                     val rect = Rect()
                     node.getBoundsInScreen(rect)
-                    // Check top tab-bar region (typical Android TV tab header: Y 20..300)
-                    if (rect.top in 20..300) {
+                    // Check top header region where Search, Home, Live, Guide, Apps reside (Y: 0..380)
+                    if (rect.top in 0..380) {
                         if (!node.isSelected && !node.isFocused) {
-                            Log.i(TAG, "📺 Switching to 'Live' tab: performing click/select...")
-                            node.performAction(AccessibilityNodeInfo.ACTION_CLICK)
-                            node.performAction(AccessibilityNodeInfo.ACTION_SELECT)
+                            Log.i(TAG, "Found 'Live' tab (bounds: $rect). Navigating/selecting 'Live'...")
+                            var clicked = node.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+                            if (!clicked) {
+                                clicked = node.performAction(AccessibilityNodeInfo.ACTION_SELECT)
+                            }
+                            if (!clicked && node.parent != null) {
+                                clicked = node.parent.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+                            }
+                            if (clicked) return true
+                        } else {
+                            Log.d(TAG, "'Live' tab is already selected/focused.")
                             return true
                         }
                     }
                 }
             }
 
-            // 2. Check "Watch live" button
+            // Priority 2: If currently on "Home" (as seen in Dish TV Smart+ header),
+            // move right to "Live" tab
+            val homeNodes = rootNode.findAccessibilityNodeInfosByText("Home")
+            for (node in homeNodes) {
+                val text = node.text?.toString()?.trim() ?: ""
+                if (text.equals("Home", ignoreCase = true)) {
+                    val rect = Rect()
+                    node.getBoundsInScreen(rect)
+                    if (rect.top in 0..380 && (node.isSelected || node.isFocused)) {
+                        Log.i(TAG, "Currently on 'Home' tab. Moving right to 'Live' tab via DPAD_RIGHT...")
+                        sendKeycodeFast("cmd input keyevent 22") // 22 = DPAD_RIGHT (from Home -> Live)
+                        return true
+                    }
+                }
+            }
+
+            // Priority 3: Fallback check for "Watch live" button or banner if present
             val watchLiveNodes = rootNode.findAccessibilityNodeInfosByText("Watch live")
             for (node in watchLiveNodes) {
                 if (node.isClickable) {
-                    Log.i(TAG, "📺 Clicking 'Watch live' action button...")
+                    Log.i(TAG, "Clicking 'Watch live' action button...")
                     node.performAction(AccessibilityNodeInfo.ACTION_CLICK)
                     return true
                 }
@@ -188,6 +218,25 @@ object DishTvAccessibilityHelper {
             Log.w(TAG, "Error in autoNavigateToLiveTab: ${e.message}")
         }
         return false
+    }
+
+    /**
+     * Executes arbitrary ADB command or fallback shell asynchronously.
+     */
+    fun sendKeycodeFast(command: String) {
+        executor.execute {
+            try {
+                val adb = persistentDadb
+                if (adb != null) {
+                    adb.shell(command)
+                } else {
+                    val cleanCmd = command.removePrefix("cmd ")
+                    Runtime.getRuntime().exec(cleanCmd.split(" ").toTypedArray())
+                }
+            } catch (e: Exception) {
+                Log.w(TAG, "sendKeycodeFast failed for '$command': ${e.message}")
+            }
+        }
     }
 
     /**
@@ -207,7 +256,7 @@ object DishTvAccessibilityHelper {
                     ) {
                         adb.shell("input keyevent 23")
                     }
-                    Log.i(TAG, "✅ OK (keycode 23) sent successfully via local ADB socket.")
+                    Log.i(TAG, "OK (keycode 23) sent successfully via local ADB socket.")
                     success = true
                 }
             } catch (e: Exception) {
@@ -216,7 +265,7 @@ object DishTvAccessibilityHelper {
                 try {
                     val retryAdb = ensureAdbConnected(context)
                     retryAdb?.shell("input keyevent 23")
-                    Log.i(TAG, "✅ OK (keycode 23) sent on ADB retry.")
+                    Log.i(TAG, "OK (keycode 23) sent on ADB retry.")
                     success = true
                 } catch (retryEx: Exception) {
                     Log.e(TAG, "ADB retry failed: ${retryEx.message}")
@@ -233,7 +282,7 @@ object DishTvAccessibilityHelper {
                         val p2 = Runtime.getRuntime().exec(arrayOf("input", "keyevent", "23"))
                         p2.waitFor()
                     }
-                    Log.i(TAG, "✅ OK (keycode 23) sent via Runtime process execution.")
+                    Log.i(TAG, "OK (keycode 23) sent via Runtime process execution.")
                 } catch (e: Exception) {
                     Log.e(TAG, "Runtime exec fallback failed: ${e.message}")
                 }
@@ -254,7 +303,7 @@ object DishTvAccessibilityHelper {
             }
             if (intent.resolveActivity(context.packageManager) != null) {
                 context.startActivity(intent)
-                Log.i(TAG, "🚀 Launched Dish TV via $DISH_MAIN_ACTION")
+                Log.i(TAG, "Launched Dish TV via $DISH_MAIN_ACTION")
                 true
             } else {
                 val fallbackIntent = context.packageManager.getLaunchIntentForPackage(DISH_PACKAGE_NAME)?.apply {
@@ -262,10 +311,10 @@ object DishTvAccessibilityHelper {
                 }
                 if (fallbackIntent != null) {
                     context.startActivity(fallbackIntent)
-                    Log.i(TAG, "🚀 Launched Dish TV via fallback launch intent")
+                    Log.i(TAG, "Launched Dish TV via fallback launch intent")
                     true
                 } else {
-                    Log.w(TAG, "⚠️ Dish TV package $DISH_PACKAGE_NAME not installed on this device.")
+                    Log.w(TAG, "Dish TV package $DISH_PACKAGE_NAME not installed on this device.")
                     false
                 }
             }

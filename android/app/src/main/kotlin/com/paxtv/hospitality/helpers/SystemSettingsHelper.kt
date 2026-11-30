@@ -163,7 +163,7 @@ class SystemSettingsHelper(private val activity: MainActivity) {
         try {
             val res = Settings.Global.putString(activity.contentResolver, "device_name", name)
             if (res) {
-                Log.i("HotelTV", "✅ Settings.Global device_name set to: $name")
+                Log.i("HotelTV", "Settings.Global device_name set to: $name")
                 globalSet = true
                 success = true
             }
@@ -177,7 +177,7 @@ class SystemSettingsHelper(private val activity: MainActivity) {
         if (globalSet || isAlreadyNamed) {
             val prefs = activity.getSharedPreferences("hotel_tv_device_prefs", Context.MODE_PRIVATE)
             prefs.edit().putString("last_attempted_rename_target", name).apply()
-            Log.i("HotelTV", "🎉 Device already named '$currentActual' (target: '$name'). Skipping settings UI.")
+            Log.i("HotelTV", "Device already named '$currentActual' (target: '$name'). Skipping settings UI.")
         } else {
             // Only fallback to Settings Accessibility Auto-Pilot if direct write failed AND not already named
             val prefs = activity.getSharedPreferences("hotel_tv_device_prefs", Context.MODE_PRIVATE)
@@ -198,14 +198,14 @@ class SystemSettingsHelper(private val activity: MainActivity) {
         // 4. Settings.Secure bluetooth_name
         try {
             Settings.Secure.putString(activity.contentResolver, "bluetooth_name", name)
-            Log.i("HotelTV", "✅ Settings.Secure bluetooth_name set to: $name")
+            Log.i("HotelTV", "Settings.Secure bluetooth_name set to: $name")
             success = true
         } catch (_: Exception) {}
 
         // 5. Settings.System device_name
         try {
             Settings.System.putString(activity.contentResolver, "device_name", name)
-            Log.i("HotelTV", "✅ Settings.System device_name set to: $name")
+            Log.i("HotelTV", "Settings.System device_name set to: $name")
             success = true
         } catch (_: Exception) {}
 
@@ -228,11 +228,11 @@ class SystemSettingsHelper(private val activity: MainActivity) {
             val adapter = bluetoothManager?.adapter
             if (adapter != null) {
                 adapter.name = name
-                Log.i("HotelTV", "✅ Bluetooth name set to: $name")
+                Log.i("HotelTV", "Bluetooth name set to: $name")
                 success = true
             }
         } catch (e: Exception) {
-            Log.w("HotelTV", "⚠️ Could not set Bluetooth name: ${e.message}")
+            Log.w("HotelTV", "Could not set Bluetooth name: ${e.message}")
         }
 
         // 8. Wi-Fi Direct (P2P) name — PRIORITY for Miracast / Screen Mirroring discovery

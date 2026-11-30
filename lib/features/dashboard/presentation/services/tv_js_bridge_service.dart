@@ -358,12 +358,12 @@ class TvJsBridgeService {
           window.tvAppInstance.getConnectedDeviceSymbol = function(port) {
             try {
               var devName = (window.tvAppInstance.getConnectedDeviceName(port) || '').toLowerCase();
-              if (!devName) return '🔌';
-              if (devName.indexOf('ps5') !== -1 || devName.indexOf('playstation') !== -1 || devName.indexOf('xbox') !== -1 || devName.indexOf('game') !== -1) return '🎮';
-              if (devName.indexOf('tata') !== -1 || devName.indexOf('airtel') !== -1 || devName.indexOf('dish') !== -1 || devName.indexOf('dth') !== -1 || devName.indexOf('stb') !== -1 || devName.indexOf('cable') !== -1 || devName.indexOf('set-top') !== -1) return '📡';
-              if (devName.indexOf('apple') !== -1 || devName.indexOf('fire') !== -1 || devName.indexOf('roku') !== -1 || devName.indexOf('chromecast') !== -1 || devName.indexOf('stream') !== -1) return '📺';
-              return '🔌';
-            } catch(e) { return '🔌'; }
+              if (!devName) return '';
+              if (devName.indexOf('ps5') !== -1 || devName.indexOf('playstation') !== -1 || devName.indexOf('xbox') !== -1 || devName.indexOf('game') !== -1) return '';
+              if (devName.indexOf('tata') !== -1 || devName.indexOf('airtel') !== -1 || devName.indexOf('dish') !== -1 || devName.indexOf('dth') !== -1 || devName.indexOf('stb') !== -1 || devName.indexOf('cable') !== -1 || devName.indexOf('set-top') !== -1) return '';
+              if (devName.indexOf('apple') !== -1 || devName.indexOf('fire') !== -1 || devName.indexOf('roku') !== -1 || devName.indexOf('chromecast') !== -1 || devName.indexOf('stream') !== -1) return '';
+              return '';
+            } catch(e) { return ''; }
           };
 
           // Dynamic DOM Signal Indicator: Injects live green glowing indicator for connected HDMI ports
@@ -436,7 +436,7 @@ class TvJsBridgeService {
                     }
                     var icon = (appInst && typeof appInst.getConnectedDeviceSymbol === 'function')
                       ? appInst.getConnectedDeviceSymbol(text)
-                      : '🔌';
+                      : '';
                     devBadge.style.display = 'inline-flex';
                     devBadge.style.alignItems = 'center';
                     devBadge.style.gap = '3px';

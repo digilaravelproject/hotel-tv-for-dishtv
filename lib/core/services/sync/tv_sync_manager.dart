@@ -56,7 +56,7 @@ class TvSyncManager {
   }
 
   /// -------------------------------------------------------------
-  /// 🟢 PRIMARY MODE: FIREBASE FIRESTORE REAL-TIME STREAM
+  /// PRIMARY MODE: FIREBASE FIRESTORE REAL-TIME STREAM
   /// -------------------------------------------------------------
   static void _listenToFirestoreStream({
     required String hotelId,
@@ -72,11 +72,11 @@ class TvSyncManager {
     final String docId = "device_$cleanDeviceId";
 
     print("==========================================================");
-    print("🔥 [Firestore Sync] Initializing Stream Subscription...");
-    print("📍 Collection: $collectionPath");
-    print("📄 Document  : $docId");
+    print("[Firestore Sync] Initializing Stream Subscription...");
+    print("Collection: $collectionPath");
+    print("Document  : $docId");
     print("==========================================================");
-    Logger.i('[TvSyncManager] ⚡ Listening to Firestore stream: $collectionPath/$docId');
+    Logger.i('[TvSyncManager] Listening to Firestore stream: $collectionPath/$docId');
 
     _firestoreSubscription?.cancel();
 
@@ -87,8 +87,8 @@ class TvSyncManager {
         .listen(
       (DocumentSnapshot snapshot) async {
         if (snapshot.exists && snapshot.data() != null) {
-          print("⚡ [Firestore Sync] SNAPSHOT UPDATED for $docId!");
-          Logger.i('[TvSyncManager] 🔥 Firebase Live Stream update received!');
+          print("[Firestore Sync] SNAPSHOT UPDATED for $docId!");
+          Logger.i('[TvSyncManager] Firebase Live Stream update received!');
 
           // Stop HTTP Fallback if running since Firebase is active
           _stopHttpFallback();
@@ -103,10 +103,10 @@ class TvSyncManager {
           }
 
           final updateType = await _processUpdatedJsonData(rawMap);
-          print("✅ [Firestore Sync] Processed Update Type: $updateType (1=Data, 2=Template, 0=No Change)");
+          print("[Firestore Sync] Processed Update Type: $updateType (1=Data, 2=Template, 0=No Change)");
           onDataUpdated(updateType);
         } else {
-          print("⚠️ [Firestore Sync] Document $docId not found in Firestore. Starting HTTP Fallback...");
+          print("[Firestore Sync] Document $docId not found in Firestore. Starting HTTP Fallback...");
           Logger.w('[TvSyncManager] Document $docId not found in Firestore. Starting HTTP Fallback...');
           _startHttpFallback(
             onDataUpdated: onDataUpdated,
@@ -116,8 +116,8 @@ class TvSyncManager {
         }
       },
       onError: (error) {
-        print("❌ [Firestore Sync] STREAM ERROR / DISCONNECTED: $error");
-        Logger.e('[TvSyncManager] ❌ Firebase Stream Disconnected/Failed: $error');
+        print("[Firestore Sync] STREAM ERROR / DISCONNECTED: $error");
+        Logger.e('[TvSyncManager] Firebase Stream Disconnected/Failed: $error');
         _startHttpFallback(
           onDataUpdated: onDataUpdated,
           onUnauthenticated: onUnauthenticated,
@@ -128,7 +128,7 @@ class TvSyncManager {
   }
 
   /// -------------------------------------------------------------
-  /// 🔴 FALLBACK MODE: PERIODIC HTTP POLLING (60 Seconds)
+  /// FALLBACK MODE: PERIODIC HTTP POLLING (60 Seconds)
   /// -------------------------------------------------------------
   static void _startHttpFallback({
     required OnSyncDataUpdated onDataUpdated,
@@ -139,7 +139,7 @@ class TvSyncManager {
       return;
     }
 
-    Logger.w('[TvSyncManager] 🔄 Switching to BACKUP MODE: HTTP Polling (Every 60s)...');
+    Logger.w('[TvSyncManager] Switching to BACKUP MODE: HTTP Polling (Every 60s)...');
 
     // Run immediate check once
     _executeHttpPollingCheck(onDataUpdated, onUnauthenticated, onDemoExpired);
@@ -184,14 +184,14 @@ class TvSyncManager {
 
   static void _stopHttpFallback() {
     if (_fallbackHttpTimer != null) {
-      Logger.i('[TvSyncManager] 🟢 Firebase Stream active! Disabling HTTP backup polling.');
+      Logger.i('[TvSyncManager] Firebase Stream active! Disabling HTTP backup polling.');
       _fallbackHttpTimer?.cancel();
       _fallbackHttpTimer = null;
     }
   }
 
   /// -------------------------------------------------------------
-  /// 🛠️ COMMON DATA PROCESSING & TEMPLATE VERSION CHECK
+  /// COMMON DATA PROCESSING & TEMPLATE VERSION CHECK
   /// -------------------------------------------------------------
   static Future<int> _processUpdatedJsonData(Map<String, dynamic> firestoreMap) async {
     try {

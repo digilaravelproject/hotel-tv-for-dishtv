@@ -28,15 +28,15 @@ class KioskPolicyHelper(private val activity: MainActivity) {
         try {
             val isDefault = isAlreadyDefaultLauncher()
             println("====================================================")
-            println("🏠 [HOME LAUNCHER CHECK]: isAlreadyDefaultLauncher = $isDefault")
+            println("[HOME LAUNCHER CHECK]: isAlreadyDefaultLauncher = $isDefault")
             println("====================================================")
 
             if (isDefault) {
-                println("✅ [HOME LAUNCHER STATUS]: App is ALREADY Default Home Launcher. Skipping prompt.")
+                println("[HOME LAUNCHER STATUS]: App is ALREADY Default Home Launcher. Skipping prompt.")
                 return
             }
 
-            println("⚠️ [HOME LAUNCHER STATUS]: App is NOT Default Launcher. Triggering Home Launcher Selector...")
+            println("[HOME LAUNCHER STATUS]: App is NOT Default Launcher. Triggering Home Launcher Selector...")
 
             // 1. Android 10+ (API 29+) RoleManager
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -253,13 +253,13 @@ class KioskPolicyHelper(private val activity: MainActivity) {
             val admin = MyDeviceAdminReceiver.getComponentName(activity)
             if (dpm != null && dpm.isDeviceOwnerApp(activity.packageName)) {
                 dpm.setGlobalSetting(admin, key, value)
-                Log.i("HotelTV", "✅ DPM setGlobalSetting $key to: $value")
+                Log.i("HotelTV", "DPM setGlobalSetting $key to: $value")
                 true
             } else {
                 false
             }
         } catch (e: Exception) {
-            Log.w("HotelTV", "⚠️ DPM setGlobalSetting error: ${e.message}")
+            Log.w("HotelTV", "DPM setGlobalSetting error: ${e.message}")
             false
         }
     }

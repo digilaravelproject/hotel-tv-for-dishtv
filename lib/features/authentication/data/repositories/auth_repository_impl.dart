@@ -25,19 +25,19 @@ class AuthRepositoryImpl implements AuthRepository {
       String phoneNumber, String otp) async {
     final response = await remoteDataSource.verifyOtp(phoneNumber, otp);
 
-    // ✅ Only save token on successful OTP verification
+    // Only save token on successful OTP verification
     if (response.code == 200 && response.data != null) {
       // Save token (always save when verification is successful)
       if (response.data!.token != null && response.data!.token!.isNotEmpty) {
         await localDataSource.saveToken(response.data!.token!);
       }
 
-      // ✅ Only save user data if it's NOT a new user
+      // Only save user data if it's NOT a new user
       if (response.data!.user != null &&
           response.data!.user!.isNewUser == false) {
         await localDataSource.saveUser(response.data!.user!);
       }
-      // ✅ If isNewUser == true, don't save user data yet
+      // If isNewUser == true, don't save user data yet
     }
 
     return response;
@@ -48,7 +48,7 @@ class AuthRepositoryImpl implements AuthRepository {
       Map<String, dynamic> profileData) async {
     final response = await remoteDataSource.completeProfile(profileData);
 
-    // ✅ Save user data after profile setup completion
+    // Save user data after profile setup completion
     if (response.code == 200 && response.data?.user != null) {
       await localDataSource.saveUser(response.data!.user!);
     }
@@ -60,7 +60,7 @@ class AuthRepositoryImpl implements AuthRepository {
   Future<ApiResponse<AuthResponseModel>> getCurrentUser() async {
     final response = await remoteDataSource.getCurrentUser();
 
-    // ✅ Save/update user data from getCurrentUser
+    // Save/update user data from getCurrentUser
     if (response.code == 200 && response.data?.user != null) {
       await localDataSource.saveUser(response.data!.user!);
     }
@@ -72,7 +72,7 @@ class AuthRepositoryImpl implements AuthRepository {
   Future<ApiResponse<void>> logout() async {
     final response = await remoteDataSource.logout();
 
-    // ✅ Always clear local data on logout (even if API fails)
+    // Always clear local data on logout (even if API fails)
     await localDataSource.clearAuthData();
 
     return response;
