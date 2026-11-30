@@ -19,19 +19,19 @@ echo.
 echo [2/3] Pushing to https://github.com/digilaravelproject/hotel-tv-for-dishtv (branch: main)...
 git push dishtv for-dishtv:main
 if errorlevel 1 (
-    echo [ERROR] Failed to push to hotel-tv-for-dishtv! Aborting push to origin.
+    echo [ERROR] Failed to push to hotel-tv-for-dishtv. Aborting push to origin.
     exit /b 1
 )
-echo [SUCCESS] Pushed to hotel-tv-for-dishtv (main) successfully!
+echo [SUCCESS] Pushed to hotel-tv-for-dishtv (main) successfully.
 
 echo.
 echo [3/3] Pushing to https://github.com/digilaravelproject/Hotel_TV_App (branch: for-dishtv)...
 git push origin for-dishtv:for-dishtv
 if errorlevel 1 (
-    echo [ERROR] Failed to push to Hotel_TV_App (for-dishtv)!
+    echo [ERROR] Failed to push to Hotel_TV_App (for-dishtv).
     exit /b 1
 )
-echo [SUCCESS] Pushed to Hotel_TV_App (for-dishtv) successfully!
+echo [SUCCESS] Pushed to Hotel_TV_App (for-dishtv) successfully.
 
 echo.
 echo =======================================================
