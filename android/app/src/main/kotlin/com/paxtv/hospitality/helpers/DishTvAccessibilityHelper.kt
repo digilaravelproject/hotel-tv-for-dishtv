@@ -271,6 +271,10 @@ object DishTvAccessibilityHelper {
                 if (isAlreadyFocused) {
                     Log.i(TAG, "Case A: 'Live' tab is ALREADY focused/selected (bounds: $rect). Sending Keycode 23 (OK)...")
                     sendKeycode23Fast(context)
+                    handler.postDelayed({
+                        Log.i(TAG, "Case A: Sending confirmation Keycode 23 (OK)...")
+                        sendKeycode23Fast(context)
+                    }, 200L)
                     return true
                 } else {
                     Log.i(TAG, "Case B: 'Live' tab found (bounds: $rect) but NOT focused. Moving focus to Live...")
