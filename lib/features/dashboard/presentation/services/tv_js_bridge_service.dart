@@ -115,14 +115,15 @@ class TvJsBridgeService {
 (function() {
   try {
     if (window.tvAppInstance) {
-      if (typeof window.tvAppInstance.openSettingsAuth === 'function') {
-        window.tvAppInstance.openSettingsAuth();
-      } else if (typeof window.tvAppInstance.navigate === 'function') {
+      if (typeof window.tvAppInstance.navigate === 'function') {
         window.tvAppInstance.navigate('settings');
       } else {
         window.tvAppInstance.currentView = 'settings';
         window.tvAppInstance.settingsStep = 'auth';
         window.tvAppInstance.settingsPin = '';
+      }
+      if (typeof window.tvAppInstance.openSettingsAuth === 'function') {
+        window.tvAppInstance.openSettingsAuth();
       }
       return true;
     }

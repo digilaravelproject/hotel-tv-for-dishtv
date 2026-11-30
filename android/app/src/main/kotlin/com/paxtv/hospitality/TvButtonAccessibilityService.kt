@@ -277,6 +277,14 @@ class TvButtonAccessibilityService : AccessibilityService() {
         }
     }
 
+    private fun handleRemoteShortcutAndBringFront(type: String) {
+        MainActivity.pendingShortcut = type
+        bringAppToFront()
+        mainHandler.postDelayed({
+            MainActivity.dispatchRemoteShortcut(type)
+        }, 300L)
+    }
+
     override fun onInterrupt() {
         // Handle interrupt
     }
@@ -295,54 +303,58 @@ class TvButtonAccessibilityService : AccessibilityService() {
 
         val keyCode = event.keyCode
         val activePkg = getActivePackage()
+        val isDishTvActive = (activePkg == DishTvAccessibilityHelper.DISH_PACKAGE_NAME || activePkg == "com.nes.hometv.dish")
 
-        // Allow full normal TV remote functionality (Guide, Channels, Colors, Numbers, etc.) inside Dish TV.
-        // Intercept only HOME or TV button to return guest back to Hotel TV App.
-        if (activePkg == DishTvAccessibilityHelper.DISH_PACKAGE_NAME || activePkg == "com.nes.hometv.dish") {
-            if (keyCode == KeyEvent.KEYCODE_HOME || keyCode == KeyEvent.KEYCODE_TV) {
+        // 1. Settings button (176, 312, KEYCODE_SETTINGS) -> ALWAYS open Hotel TV Settings (password prompt)
+        if (keyCode == KeyEvent.KEYCODE_SETTINGS || keyCode == 176 || keyCode == 312) {
+            if (event.action == KeyEvent.ACTION_DOWN) {
+                handleRemoteShortcutAndBringFront("settings")
+            }
+            return true
+        }
+
+        // 2. All Apps / App Switcher button (284, 187, KEYCODE_ALL_APPS, KEYCODE_APP_SWITCH, 5103) -> ALWAYS open Hotel TV Applications
+        if (keyCode == KeyEvent.KEYCODE_ALL_APPS || keyCode == 284 ||
+            keyCode == KeyEvent.KEYCODE_APP_SWITCH || keyCode == 187 ||
+            keyCode == 5103) {
+            if (event.action == KeyEvent.ACTION_DOWN) {
+                handleRemoteShortcutAndBringFront("apps")
+            }
+            return true
+        }
+
+        // 3. HOME / TV button (3, 170, KEYCODE_HOME, KEYCODE_TV) -> return to Hotel TV Home screen
+        if (keyCode == KeyEvent.KEYCODE_HOME || keyCode == KeyEvent.KEYCODE_TV) {
+            if (isYouTubeOrCastPackage(activePkg)) {
                 if (event.action == KeyEvent.ACTION_DOWN) {
-                    bringAppToFront()
+                    closeYouTubeAndBringAppToFront(activePkg)
+                    handleRemoteShortcutAndBringFront("home")
                 }
                 return true
             }
+
+            if (event.action == KeyEvent.ACTION_DOWN) {
+                handleRemoteShortcutAndBringFront("home")
+            }
+            return true
+        }
+
+        // 4. TV Guide / Channels button (172, KEYCODE_GUIDE) -> launch Live TV / Dish TV directly
+        if (keyCode == KeyEvent.KEYCODE_GUIDE || keyCode == 172) {
+            if (event.action == KeyEvent.ACTION_DOWN) {
+                if (!isDishTvActive) {
+                    DishTvAccessibilityHelper.launchDishTv(applicationContext)
+                }
+            }
+            return true // Consume so system TV Guide NEVER opens!
+        }
+
+        // 5. When inside Dish TV, allow all channel tuning, volume, numbers 0-9, and D-Pad to function normally
+        if (isDishTvActive) {
             return super.onKeyEvent(event)
         }
 
-        // 1. Settings button -> open in-app Hotel TV settings (password prompt)
-        if (keyCode == KeyEvent.KEYCODE_SETTINGS || keyCode == 176) {
-            if (event.action == KeyEvent.ACTION_DOWN) {
-                if (activePkg != applicationContext.packageName) {
-                    bringAppToFront()
-                }
-                MainActivity.dispatchRemoteShortcut("settings")
-            }
-            return true
-        }
-
-        // 2. TV Guide / Channels button -> launch Live TV / Dish TV
-        if (keyCode == KeyEvent.KEYCODE_GUIDE || keyCode == 172) {
-            if (event.action == KeyEvent.ACTION_DOWN) {
-                if (activePkg != applicationContext.packageName) {
-                    bringAppToFront()
-                }
-                MainActivity.dispatchRemoteShortcut("guide")
-            }
-            return true
-        }
-
-        // 3. All Apps / App Switcher button -> open in-app Applications screen
-        if (keyCode == KeyEvent.KEYCODE_ALL_APPS || keyCode == 284 ||
-            keyCode == KeyEvent.KEYCODE_APP_SWITCH || keyCode == 187) {
-            if (event.action == KeyEvent.ACTION_DOWN) {
-                if (activePkg != applicationContext.packageName) {
-                    bringAppToFront()
-                }
-                MainActivity.dispatchRemoteShortcut("apps")
-            }
-            return true
-        }
-
-        // 4. BACK button handling when in YouTube or Cast receiver
+        // 6. BACK button handling when in YouTube or Cast receiver
         if (keyCode == KeyEvent.KEYCODE_BACK) {
             if (isYouTubeOrCastPackage(activePkg)) {
                 if (event.action == KeyEvent.ACTION_DOWN) {
@@ -353,27 +365,7 @@ class TvButtonAccessibilityService : AccessibilityService() {
             }
         }
 
-        // 5. HOME or TV button handling
-        if (keyCode == KeyEvent.KEYCODE_HOME || keyCode == KeyEvent.KEYCODE_TV) {
-            if (isYouTubeOrCastPackage(activePkg)) {
-                if (event.action == KeyEvent.ACTION_DOWN) {
-                    Log.i(TAG, "Home pressed while in YouTube/Cast ($activePkg). Closing YouTube and returning to Hotel TV...")
-                    closeYouTubeAndBringAppToFront(activePkg)
-                    MainActivity.dispatchRemoteShortcut("home")
-                }
-                return true
-            }
-
-            if (event.action == KeyEvent.ACTION_DOWN) {
-                if (activePkg != applicationContext.packageName) {
-                    bringAppToFront()
-                }
-                MainActivity.dispatchRemoteShortcut("home")
-            }
-            return true
-        }
-
-        // 6. Block unwanted system/launcher keys immediately
+        // 7. Block unwanted system/launcher keys immediately
         val isBlockedKey = when (keyCode) {
             KeyEvent.KEYCODE_TV_INPUT, 178,   // Source / Input
             KeyEvent.KEYCODE_VOICE_ASSIST, 231, // Google Assistant / Mic Key
@@ -381,7 +373,7 @@ class TvButtonAccessibilityService : AccessibilityService() {
             KeyEvent.KEYCODE_SEARCH, 84,        // Search Key
             130, 286, 650,                      // Microphone / Search / Voice triggers
             183, 184, 185, 186,               // Colored keys (Red, Green, Yellow, Blue)
-            5103, 5104, 5113, 5115, 5116, 5117, 5118, 5119, 5120, 5121, 5122, 5123, 5124, 5125, 5126, 5128, 5129, 5130, 5131 -> true
+            5104, 5113, 5115, 5116, 5117, 5118, 5119, 5120, 5121, 5122, 5123, 5124, 5125, 5126, 5128, 5129, 5130, 5131 -> true
             else -> false
         }
         if (isBlockedKey) {

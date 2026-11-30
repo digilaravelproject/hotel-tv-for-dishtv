@@ -537,15 +537,12 @@ class _TvWebviewScreenState extends State<TvWebviewScreen>
         break;
 
       case 'guide':
-        Logger.i('[TvWebviewScreen] Triggering Live TV / Dish TV...');
-        final bool triggered = await TvJsBridgeService.triggerThemeLiveTv(
-          controller,
-        );
-        if (!triggered) {
-          try {
-            const platform = MethodChannel('com.paxtv.hospitality/tv_control');
-            await platform.invokeMethod('launchIptv');
-          } catch (_) {}
+        Logger.i('[TvWebviewScreen] Launching Dish TV Live TV...');
+        try {
+          const platform = MethodChannel('com.paxtv.hospitality/tv_control');
+          await platform.invokeMethod('launchIptv');
+        } catch (e) {
+          await TvJsBridgeService.triggerThemeLiveTv(controller);
         }
         break;
 

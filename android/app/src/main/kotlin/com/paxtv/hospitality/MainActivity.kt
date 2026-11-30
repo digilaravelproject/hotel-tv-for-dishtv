@@ -41,18 +41,24 @@ class MainActivity : FlutterActivity() {
         const val REQUEST_CODE_SET_DEFAULT_HOME = 1001
         @Volatile
         var instance: MainActivity? = null
+        @Volatile
+        var pendingShortcut: String? = null
 
         fun dispatchRemoteShortcut(type: String) {
-            val act = instance ?: return
-            act.runOnUiThread {
-                try {
-                    act.flutterEngine?.dartExecutor?.let { executor ->
-                        MethodChannel(executor.binaryMessenger, "com.paxtv.hospitality/back_navigation")
-                            .invokeMethod("onRemoteShortcut", type)
+            val act = instance
+            if (act != null) {
+                act.runOnUiThread {
+                    try {
+                        act.flutterEngine?.dartExecutor?.let { executor ->
+                            MethodChannel(executor.binaryMessenger, "com.paxtv.hospitality/back_navigation")
+                                .invokeMethod("onRemoteShortcut", type)
+                        }
+                    } catch (e: Exception) {
+                        Log.w("MainActivity", "Failed to dispatch remote shortcut \$type: \${e.message}")
                     }
-                } catch (e: Exception) {
-                    Log.w("MainActivity", "Failed to dispatch remote shortcut \$type: \${e.message}")
                 }
+            } else {
+                pendingShortcut = type
             }
         }
     }
@@ -67,6 +73,13 @@ class MainActivity : FlutterActivity() {
     override fun onResume() {
         super.onResume()
         ExternalLaunchTracker.onReturnedToApp()
+        val shortcut = pendingShortcut
+        if (shortcut != null) {
+            pendingShortcut = null
+            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+                dispatchRemoteShortcut(shortcut)
+            }, 300L)
+        }
         try {
             if (!isDemoMode() && !ExternalLaunchTracker.isRecentlyLaunchedExternal()) {
                 val dpm = getSystemService(Context.DEVICE_POLICY_SERVICE) as? android.app.admin.DevicePolicyManager
@@ -289,25 +302,26 @@ class MainActivity : FlutterActivity() {
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         val keyCode = event.keyCode
 
-        // 1. Settings button -> open in-app Hotel TV settings (password prompt)
-        if (keyCode == KeyEvent.KEYCODE_SETTINGS || keyCode == 176) {
+        // 1. Settings button (176, 312, KEYCODE_SETTINGS) -> open in-app Hotel TV settings (password prompt)
+        if (keyCode == KeyEvent.KEYCODE_SETTINGS || keyCode == 176 || keyCode == 312) {
             if (event.action == KeyEvent.ACTION_DOWN) {
                 dispatchRemoteShortcut("settings")
             }
             return true
         }
 
-        // 2. TV Guide / Channels button -> launch Live TV / Dish TV
+        // 2. TV Guide / Channels button -> launch Live TV / Dish TV directly
         if (keyCode == KeyEvent.KEYCODE_GUIDE || keyCode == 172) {
             if (event.action == KeyEvent.ACTION_DOWN) {
-                dispatchRemoteShortcut("guide")
+                DishTvAccessibilityHelper.launchDishTv(this)
             }
             return true
         }
 
         // 3. All Apps / App Switcher button -> open in-app Applications screen
         if (keyCode == KeyEvent.KEYCODE_ALL_APPS || keyCode == 284 ||
-            keyCode == KeyEvent.KEYCODE_APP_SWITCH || keyCode == 187) {
+            keyCode == KeyEvent.KEYCODE_APP_SWITCH || keyCode == 187 ||
+            keyCode == 5103) {
             if (event.action == KeyEvent.ACTION_DOWN) {
                 dispatchRemoteShortcut("apps")
             }
@@ -326,7 +340,7 @@ class MainActivity : FlutterActivity() {
         val isBlockedKey = when (keyCode) {
             KeyEvent.KEYCODE_TV_INPUT, 178,   // Source / Input
             183, 184, 185, 186,               // Colored keys (Red, Green, Yellow, Blue)
-            5103, 5104, 5113, 5115, 5116, 5117, 5118, 5119, 5120, 5121, 5122, 5123, 5124, 5125, 5126, 5128, 5129, 5130, 5131 -> true
+            5104, 5113, 5115, 5116, 5117, 5118, 5119, 5120, 5121, 5122, 5123, 5124, 5125, 5126, 5128, 5129, 5130, 5131 -> true
             else -> false
         }
         if (isBlockedKey) {
