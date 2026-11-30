@@ -274,9 +274,8 @@ object DishTvAccessibilityHelper {
                     return true
                 } else {
                     Log.i(TAG, "Case B: 'Live' tab found (bounds: $rect) but NOT focused. Moving focus to Live...")
-                    // 1. Try accessibility focus and click
+                    // 1. Move focus and selection via Accessibility Node actions
                     liveNode.performAction(AccessibilityNodeInfo.ACTION_FOCUS)
-                    liveNode.performAction(AccessibilityNodeInfo.ACTION_CLICK)
                     liveNode.performAction(AccessibilityNodeInfo.ACTION_SELECT)
 
                     // 2. Direct precise ADB tap at the dynamic center of the Live tab
@@ -284,11 +283,16 @@ object DishTvAccessibilityHelper {
                     val tapY = if (rect.height() > 0) rect.centerY() else 102
                     sendKeycodeFast("cmd input tap $tapX $tapY")
 
-                    // 3. Send Keycode 23 (OK) after 150ms to activate full-screen Live TV
+                    // 3. Two-phase OK execution: Wait 350ms for focus animation to settle,
+                    // send primary keyevent 23, followed by confirmation keyevent 23 at +200ms
                     handler.postDelayed({
-                        Log.i(TAG, "Sending Keycode 23 (OK) to start Live TV...")
+                        Log.i(TAG, "Phase 2: Sending primary Keycode 23 (OK) after focus settle...")
                         sendKeycode23Fast(context)
-                    }, 150L)
+                        handler.postDelayed({
+                            Log.i(TAG, "Phase 2: Sending confirmation Keycode 23 (OK)...")
+                            sendKeycode23Fast(context)
+                        }, 200L)
+                    }, 350L)
                     return true
                 }
             }
@@ -298,8 +302,13 @@ object DishTvAccessibilityHelper {
                 Log.i(TAG, "Navbar visible but Live text node unindexed. Tapping known Live coordinates (775, 102)...")
                 sendKeycodeFast("cmd input tap 775 102")
                 handler.postDelayed({
+                    Log.i(TAG, "Phase 2 Fallback: Sending primary Keycode 23 (OK)...")
                     sendKeycode23Fast(context)
-                }, 150L)
+                    handler.postDelayed({
+                        Log.i(TAG, "Phase 2 Fallback: Sending confirmation Keycode 23 (OK)...")
+                        sendKeycode23Fast(context)
+                    }, 200L)
+                }, 350L)
                 return true
             }
 
