@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/utils/logger.dart';
 import '../../../../core/services/storage/shared_prefs.dart';
@@ -11,8 +12,7 @@ import '../../../../core/widget/loading_widget.dart';
 import '../../../dashboard/presentation/pages/tv_webview_screen.dart';
 import 'tv_login_screen.dart';
 import '../../../../core/services/device/accessibility_service.dart';
-import 'accessibility_permission_screen.dart';
-import 'default_launcher_permission_screen.dart';
+import 'device_setup_prompt_screen.dart';
 
 class AppStartupDecider extends StatefulWidget {
   const AppStartupDecider({Key? key}) : super(key: key);
@@ -21,15 +21,29 @@ class AppStartupDecider extends StatefulWidget {
   State<AppStartupDecider> createState() => _AppStartupDeciderState();
 }
 
-class _AppStartupDeciderState extends State<AppStartupDecider> {
+class _AppStartupDeciderState extends State<AppStartupDecider> with WidgetsBindingObserver {
   String _statusMessage = 'Initializing Hotel TV...';
-  bool _needsAccessibilityConsent = false;
-  bool _needsLauncherConsent = false;
+  bool _needsDeviceSetup = false;
+  static const _channel = MethodChannel('com.paxtv.hospitality/tv_control');
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _decideStartupFlow();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _decideStartupFlow();
+    }
   }
 
   Future<void> _decideStartupFlow() async {
@@ -46,33 +60,32 @@ class _AppStartupDeciderState extends State<AppStartupDecider> {
       // 2. User IS logged in: Check if Demo Mode or Paid Mode
       final bool isDemo = SharedPrefs.getBool(AppConstants.isDemoModeKey) ?? false;
       if (isDemo) {
-        // STRICT RULE: Skip Accessibility and Default Launcher consents in Demo Mode
+        // STRICT RULE: Skip setup in Demo Mode
         await _proceedToTemplateFlow();
         return;
       }
 
-      // 3. Paid Mode (QR / Manual License Login): Ask for permissions if not already enabled/skipped
+      // 3. Paid Mode: Check USB Debugging and perform silent background setup via ADB
       if (!kIsWeb && Platform.isAndroid) {
-        final bool isAccSkipped = SharedPrefs.getBool('accessibility_skipped') ?? false;
-        if (!isAccSkipped) {
-          final bool isAccessibilityEnabled = await AccessibilityService.isAccessibilityEnabled();
-          if (!isAccessibilityEnabled) {
+        final bool isSetupSkipped = SharedPrefs.getBool('device_setup_skipped') ?? false;
+        if (!isSetupSkipped) {
+          final bool isUsbDebugOn = await _channel.invokeMethod<bool>('isUsbDebuggingEnabled') ?? false;
+          if (isUsbDebugOn) {
+            // Already enabled: Auto-configure background accessibility and launcher via local ADB
             if (mounted) {
               setState(() {
-                _needsAccessibilityConsent = true;
+                _statusMessage = 'Optimizing TV system setup...';
+                _needsDeviceSetup = false;
               });
             }
-            return;
-          }
-        }
-
-        final bool isLauncherSkipped = SharedPrefs.getBool('launcher_skipped') ?? false;
-        if (!isLauncherSkipped) {
-          final bool isLauncherDefault = await AccessibilityService.isDefaultLauncher();
-          if (!isLauncherDefault) {
+            try {
+              await _channel.invokeMethod('autoConfigureSystemViaAdb');
+            } catch (_) {}
+          } else {
+            // Show new clean setup prompt (replacing old step 2 screens)
             if (mounted) {
               setState(() {
-                _needsLauncherConsent = true;
+                _needsDeviceSetup = true;
               });
             }
             return;
@@ -162,27 +175,22 @@ class _AppStartupDeciderState extends State<AppStartupDecider> {
 
   @override
   Widget build(BuildContext context) {
-    if (_needsAccessibilityConsent) {
-      return AccessibilityPermissionScreen(
-        onGranted: () async {
-          await SharedPrefs.setBool('accessibility_skipped', true);
-          if (mounted) {
-            setState(() {
-              _needsAccessibilityConsent = false;
-            });
-            _decideStartupFlow();
+    if (_needsDeviceSetup) {
+      return DeviceSetupPromptScreen(
+        onOpenSettings: () async {
+          try {
+            await _channel.invokeMethod('openDeveloperOptions');
+          } catch (_) {
+            try {
+              await _channel.invokeMethod('openSettings');
+            } catch (_) {}
           }
         },
-      );
-    }
-
-    if (_needsLauncherConsent) {
-      return DefaultLauncherPermissionScreen(
-        onProceed: () async {
-          await SharedPrefs.setBool('launcher_skipped', true);
+        onSkip: () async {
+          await SharedPrefs.setBool('device_setup_skipped', true);
           if (mounted) {
             setState(() {
-              _needsLauncherConsent = false;
+              _needsDeviceSetup = false;
             });
             _decideStartupFlow();
           }

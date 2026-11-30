@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:dio/dio.dart';
+import 'package:connectivity_plus/connectivity_plus.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/constants/api_constents.dart';
 import '../../../../core/constants/app_text.dart';
@@ -34,13 +35,15 @@ class TvLoginScreen extends StatefulWidget {
   State<TvLoginScreen> createState() => _TvLoginScreenState();
 }
 
-class _TvLoginScreenState extends State<TvLoginScreen> {
+class _TvLoginScreenState extends State<TvLoginScreen> with WidgetsBindingObserver {
   final GlobalKey<FormState> formKey = GlobalKey<FormState>();
   late final TextEditingController licenseKeyController;
   late final TextEditingController roomNoController;
   bool _isLoading = false;
   bool _isDemoLoading = false;
   int _lastLoginTriggerTime = 0;
+  bool _pendingAutoLoginAfterWifi = false;
+  StreamSubscription<List<ConnectivityResult>>? _connectivitySubscription;
 
   late final FocusNode qrTabFocus;
   late final FocusNode manualTabFocus;
@@ -264,6 +267,16 @@ class _TvLoginScreenState extends State<TvLoginScreen> {
       }
       return KeyEventResult.ignored;
     };
+
+    WidgetsBinding.instance.addObserver(this);
+    try {
+      _connectivitySubscription = Connectivity().onConnectivityChanged.listen((results) {
+        final hasNet = results.any((r) => r != ConnectivityResult.none);
+        if (hasNet && _pendingAutoLoginAfterWifi && mounted) {
+          _triggerAutoLoginIfReady();
+        }
+      });
+    } catch (_) {}
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (widget.expiredNotice != null &&
@@ -645,6 +658,8 @@ class _TvLoginScreenState extends State<TvLoginScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _connectivitySubscription?.cancel();
     _stopPairingTimers();
     licenseKeyController.dispose();
     roomNoController.dispose();
@@ -660,6 +675,81 @@ class _TvLoginScreenState extends State<TvLoginScreen> {
     wifiTopFocus.dispose();
     selectedTabNotifier.dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && _pendingAutoLoginAfterWifi) {
+      _isNetworkConnected().then((connected) {
+        if (connected && mounted) {
+          _triggerAutoLoginIfReady();
+        }
+      });
+    }
+  }
+
+  Future<bool> _isNetworkConnected() async {
+    try {
+      final dynamic raw = await const MethodChannel('com.paxtv.hospitality/tv_control')
+          .invokeMethod('getWifiSignalStrength');
+      if (raw is Map && raw['connected'] == true) {
+        return true;
+      }
+    } catch (_) {}
+
+    try {
+      final results = await Connectivity().checkConnectivity();
+      if (results.any((r) => r != ConnectivityResult.none)) {
+        return true;
+      }
+    } catch (_) {}
+
+    return false;
+  }
+
+  void _triggerAutoLoginIfReady() {
+    if (_pendingAutoLoginAfterWifi && !_isLoading && mounted) {
+      _pendingAutoLoginAfterWifi = false;
+      CustomSnackbar.showSuccess(message: 'Internet connected! Processing login...');
+      if (formKey.currentState != null && formKey.currentState!.validate()) {
+        _performRegistration(
+          context,
+          licenseKeyController.text,
+          roomNoController.text,
+        );
+      }
+    }
+  }
+
+  Future<void> _handleConfirmWithWifiCheck() async {
+    if (_isLoading) return;
+    if (formKey.currentState == null || !formKey.currentState!.validate()) {
+      return;
+    }
+
+    final hasNetwork = await _isNetworkConnected();
+    if (!hasNetwork) {
+      _pendingAutoLoginAfterWifi = true;
+      CustomSnackbar.showError(
+        message: 'No internet connection. Opening Wi-Fi settings to connect...',
+      );
+      try {
+        await const MethodChannel('com.paxtv.hospitality/tv_control')
+            .invokeMethod('openWifiSettings');
+      } catch (_) {
+        try {
+          await const MethodChannel('com.paxtv.hospitality/tv_control')
+              .invokeMethod('openSettings');
+        } catch (_) {}
+      }
+      return;
+    }
+
+    _performRegistration(
+      context,
+      licenseKeyController.text,
+      roomNoController.text,
+    );
   }
 
   void _openRegisterScreen() {
@@ -1022,15 +1112,7 @@ class _TvLoginScreenState extends State<TvLoginScreen> {
                                 submitFocus: submitFocus,
                                 manualTabFocus: manualTabFocus,
                                 isLoading: _isLoading,
-                                onSaveAndStart: () {
-                                  if (!_isLoading && formKey.currentState!.validate()) {
-                                    _performRegistration(
-                                      context,
-                                      licenseKeyController.text,
-                                      roomNoController.text,
-                                    );
-                                  }
-                                },
+                                onSaveAndStart: _handleConfirmWithWifiCheck,
                               ),
                             );
                             break;

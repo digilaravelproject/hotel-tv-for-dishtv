@@ -275,56 +275,78 @@ class ManualModeWidget extends StatelessWidget {
                       ),
                       UiSpacer.vSpace(18),
 
-                      // Confirm button with small round spinner & double-click disable
-                      SizedBox(
-                        width: double.infinity,
-                        height: 50,
-                        child: TvFocusable(
-                          focusNode: submitFocus,
-                          scaleFactor: isLoading ? 1.0 : 1.03,
-                          onKeyEvent: (node, event) {
-                            if (isLoading) return KeyEventResult.handled;
-                            if (event is KeyDownEvent) {
-                              if (event.logicalKey == LogicalKeyboardKey.arrowUp) {
-                                roomNoFocus.requestFocus();
-                                return KeyEventResult.handled;
-                              }
-                            }
-                            return KeyEventResult.ignored;
-                          },
-                          onTap: isLoading ? () {} : onSaveAndStart,
-                          child: Container(
-                            height: 50,
+                      // Confirm button with small round spinner, dynamic disabled styling & double-click protection
+                      AnimatedBuilder(
+                        animation: Listenable.merge([licenseKeyController, roomNoController]),
+                        builder: (context, _) {
+                          final bool isFilled = licenseKeyController.text.trim().isNotEmpty &&
+                              roomNoController.text.trim().isNotEmpty;
+                          final bool isEnabled = isFilled && !isLoading;
+
+                          return SizedBox(
                             width: double.infinity,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: isLoading ? Colors.white.withOpacity(0.8) : Colors.white,
-                              borderRadius: BorderRadius.circular(14),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.white.withOpacity(0.2),
-                                  blurRadius: 16,
-                                  spreadRadius: 1,
-                                ),
-                              ],
-                            ),
-                            child: isLoading
-                                ? const SizedBox(
-                                    width: 22,
-                                    height: 22,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2.5,
-                                      valueColor: AlwaysStoppedAnimation<Color>(Colors.black),
-                                    ),
-                                  )
-                                : const CustomAppText(
-                                    'Confirm',
-                                    color: Colors.black,
-                                    fontSize: 16.5,
-                                    fontWeight: FontWeight.bold,
+                            height: 50,
+                            child: TvFocusable(
+                              focusNode: submitFocus,
+                              scaleFactor: isEnabled ? 1.03 : 1.0,
+                              onKeyEvent: (node, event) {
+                                if (isLoading) return KeyEventResult.handled;
+                                if (event is KeyDownEvent) {
+                                  if (event.logicalKey == LogicalKeyboardKey.arrowUp) {
+                                    roomNoFocus.requestFocus();
+                                    return KeyEventResult.handled;
+                                  }
+                                }
+                                return KeyEventResult.ignored;
+                              },
+                              onTap: isEnabled ? onSaveAndStart : () {},
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 200),
+                                height: 50,
+                                width: double.infinity,
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  color: isEnabled
+                                      ? (isLoading ? Colors.white.withOpacity(0.85) : Colors.white)
+                                      : Colors.white.withOpacity(0.18),
+                                  borderRadius: BorderRadius.circular(14),
+                                  border: Border.all(
+                                    color: isEnabled
+                                        ? Colors.white
+                                        : Colors.white.withOpacity(0.12),
+                                    width: 1.2,
                                   ),
-                          ),
-                        ),
+                                  boxShadow: isEnabled
+                                      ? [
+                                          BoxShadow(
+                                            color: Colors.white.withOpacity(0.25),
+                                            blurRadius: 16,
+                                            spreadRadius: 1,
+                                          ),
+                                        ]
+                                      : [],
+                                ),
+                                child: isLoading
+                                    ? const SizedBox(
+                                        width: 22,
+                                        height: 22,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2.5,
+                                          valueColor: AlwaysStoppedAnimation<Color>(Colors.black),
+                                        ),
+                                      )
+                                    : CustomAppText(
+                                        'Confirm',
+                                        color: isEnabled
+                                            ? Colors.black
+                                            : Colors.white.withOpacity(0.35),
+                                        fontSize: 16.5,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                              ),
+                            ),
+                          );
+                        },
                       ),
                     ],
                   ),

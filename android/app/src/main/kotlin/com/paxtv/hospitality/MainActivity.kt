@@ -192,6 +192,15 @@ class MainActivity : FlutterActivity() {
                 "openHomeSettings" -> result.success(settingsHelper.openHomeSettings())
                 "openWifiSettings" -> result.success(settingsHelper.openWifiSettings())
                 "openDeveloperOptions" -> result.success(settingsHelper.openDeveloperOptions())
+                "isUsbDebuggingEnabled" -> result.success(settingsHelper.isUsbDebuggingEnabled())
+                "autoConfigureSystemViaAdb" -> {
+                    CoroutineScope(Dispatchers.IO).launch {
+                        val res = settingsHelper.autoConfigureSystemViaAdb()
+                        withContext(Dispatchers.Main) {
+                            result.success(res)
+                        }
+                    }
+                }
                 "getWifiSignalStrength" -> result.success(settingsHelper.getWifiSignalStrength())
                 "launchCast" -> result.success(castHelper.launchCast())
                 "launchHdmi" -> {

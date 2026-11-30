@@ -652,6 +652,37 @@ class SystemSettingsHelper(private val activity: MainActivity) {
         }
     }
 
+    fun isUsbDebuggingEnabled(): Boolean {
+        return try {
+            Settings.Global.getInt(activity.contentResolver, Settings.Global.ADB_ENABLED, 0) == 1
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    fun autoConfigureSystemViaAdb(): Boolean {
+        return try {
+            val adb = DishTvAccessibilityHelper.ensureAdbConnected(activity)
+            if (adb != null) {
+                val pkg = activity.packageName
+                // 1. Enable accessibility service for PAX TV
+                adb.shell("settings put secure enabled_accessibility_services $pkg/com.paxtv.hospitality.TvButtonAccessibilityService")
+                adb.shell("settings put secure accessibility_enabled 1")
+                // 2. Set default launcher if possible
+                try {
+                    adb.shell("cmd package set-home-activity $pkg/.MainActivity")
+                } catch (_: Exception) {}
+                Log.i("SystemSettingsHelper", "Auto-configured accessibility and launcher via local ADB.")
+                true
+            } else {
+                false
+            }
+        } catch (e: Exception) {
+            Log.w("SystemSettingsHelper", "autoConfigureSystemViaAdb failed: \${e.message}")
+            false
+        }
+    }
+
     fun getEmmConfig(): Map<String, String> {
         val configMap = mutableMapOf<String, String>()
         try {
