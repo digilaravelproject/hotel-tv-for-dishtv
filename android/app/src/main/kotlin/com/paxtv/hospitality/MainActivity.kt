@@ -191,6 +191,7 @@ class MainActivity : FlutterActivity() {
                 "openAppDetailsSettings" -> result.success(settingsHelper.openAppDetailsSettings())
                 "openHomeSettings" -> result.success(settingsHelper.openHomeSettings())
                 "openWifiSettings" -> result.success(settingsHelper.openWifiSettings())
+                "openDeveloperOptions" -> result.success(settingsHelper.openDeveloperOptions())
                 "getWifiSignalStrength" -> result.success(settingsHelper.getWifiSignalStrength())
                 "launchCast" -> result.success(castHelper.launchCast())
                 "launchHdmi" -> {

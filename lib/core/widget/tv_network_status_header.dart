@@ -131,6 +131,20 @@ class _TvNetworkStatusHeaderState extends State<TvNetworkStatusHeader> {
     }
   }
 
+  Future<void> _openDeveloperOptions() async {
+    try {
+      final bool? success =
+          await _channel.invokeMethod<bool>('openDeveloperOptions');
+      if (success != true) {
+        await _channel.invokeMethod('openSettings');
+      }
+    } catch (_) {
+      try {
+        await _channel.invokeMethod('openSettings');
+      } catch (_) {}
+    }
+  }
+
   void _showSettingsDialog(BuildContext context) {
     showDialog(
       context: context,
@@ -266,15 +280,15 @@ class _TvNetworkStatusHeaderState extends State<TvNetworkStatusHeader> {
                   ),
                   const SizedBox(height: 8),
 
-                  // Option 4: Network Settings
+                  // Option 4: Developer Options
                   _buildActionTile(
-                    icon: Icons.wifi_rounded,
+                    icon: Icons.developer_mode_rounded,
                     iconColor: const Color(0xFFF59E0B),
-                    title: "Network & Wi-Fi Settings",
-                    subtitle: "Configure wireless or ethernet connection",
+                    title: "Developer Options",
+                    subtitle: "USB debugging, animation scale & developer tools",
                     onTap: () {
                       Navigator.pop(dialogContext);
-                      _openNetworkSettings();
+                      _openDeveloperOptions();
                     },
                   ),
                   const SizedBox(height: 12),

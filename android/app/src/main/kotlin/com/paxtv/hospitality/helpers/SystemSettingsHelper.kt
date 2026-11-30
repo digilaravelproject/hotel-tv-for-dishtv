@@ -619,6 +619,39 @@ class SystemSettingsHelper(private val activity: MainActivity) {
         return false
     }
 
+    fun openDeveloperOptions(): Boolean {
+        ExternalLaunchTracker.notifyAuthorizedSettingsLaunch()
+        activity.prepareForExternalLaunch()
+        val pm = activity.packageManager
+        val intentsToTry = listOf(
+            Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS),
+            Intent("android.settings.APPLICATION_DEVELOPMENT_SETTINGS"),
+            Intent().setClassName("com.android.tv.settings", "com.android.tv.settings.development.DevelopmentSettingsActivity"),
+            Intent().setClassName("com.google.android.tv.settings", "com.google.android.tv.settings.development.DevelopmentSettingsActivity"),
+            Intent().setClassName("com.android.tv.settings", "com.android.tv.settings.MainSettings"),
+            Intent().setClassName("com.google.android.tv.settings", "com.google.android.tv.settings.MainSettings"),
+            Intent(Settings.ACTION_SETTINGS)
+        )
+        for (intent in intentsToTry) {
+            try {
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                if (intent.resolveActivity(pm) != null) {
+                    activity.startActivity(intent)
+                    return true
+                }
+            } catch (_: Exception) {}
+        }
+        return try {
+            val fallback = Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            activity.startActivity(fallback)
+            true
+        } catch (_: Exception) {
+            openSettings()
+        }
+    }
+
     fun getEmmConfig(): Map<String, String> {
         val configMap = mutableMapOf<String, String>()
         try {
