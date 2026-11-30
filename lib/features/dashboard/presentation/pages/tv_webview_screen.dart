@@ -660,7 +660,7 @@ class _TvWebviewScreenState extends State<TvWebviewScreen>
           }
           // 9. TV Guide / Channels Button
           else if (key == LogicalKeyboardKey.guide ||
-              key == LogicalKeyboardKey.tvData ||
+              key == LogicalKeyboardKey.tv ||
               keyId == 0x000c008d) {
             _handleRemoteShortcut(controller, 'guide');
             return KeyEventResult.handled;
