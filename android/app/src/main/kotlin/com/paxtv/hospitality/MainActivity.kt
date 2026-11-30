@@ -15,6 +15,7 @@ import android.media.AudioAttributes
 import android.app.ActivityManager
 import android.net.Uri
 import android.util.Base64
+import android.util.Log
 import android.view.KeyEvent
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -1562,10 +1563,11 @@ class MainActivity : FlutterActivity() {
 
     private fun launchIptv(): Boolean {
         try {
-            // Placeholder: When user selects IPTV, this is triggered.
-            // Currently returns true safely. Can be extended to launch an explicit IPTV player app intent.
-            // val intent = packageManager.getLaunchIntentForPackage("com.example.iptv")
-            // startActivity(intent)
+            prepareForExternalLaunch(30000L)
+            if (com.paxtv.hospitality.helpers.DishTvAccessibilityHelper.isDishTvInstalled(this)) {
+                Log.i("HotelTV", "Dish TV package detected for IPTV. Delegating to DishTvAccessibilityHelper.launchDishTv")
+                return com.paxtv.hospitality.helpers.DishTvAccessibilityHelper.launchDishTv(this)
+            }
             println("IPTV Launched from Native Android")
             return true
         } catch (e: Exception) {
@@ -1664,12 +1666,17 @@ class MainActivity : FlutterActivity() {
     private var lastLaunchHdmiTime: Long = 0
 
     private fun launchHdmi(port: String): Boolean {
-        prepareForExternalLaunch()
+        prepareForExternalLaunch(30000L)
         val now = System.currentTimeMillis()
         if (now - lastLaunchHdmiTime < 2000) {
             return true
         }
         lastLaunchHdmiTime = now
+
+        if (com.paxtv.hospitality.helpers.DishTvAccessibilityHelper.isDishTvInstalled(this)) {
+            Log.i("HotelTV", "Dish TV package detected. Delegating launchHdmi('$port') to DishTvAccessibilityHelper.launchDishTv")
+            return com.paxtv.hospitality.helpers.DishTvAccessibilityHelper.launchDishTv(this)
+        }
 
         return try {
             val tvInputManager = getSystemService(Context.TV_INPUT_SERVICE) as? TvInputManager

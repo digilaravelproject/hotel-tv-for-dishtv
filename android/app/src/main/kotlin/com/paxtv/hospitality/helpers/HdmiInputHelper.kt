@@ -407,12 +407,17 @@ class HdmiInputHelper(private val activity: MainActivity) {
     }
 
     fun launchHdmi(port: String): Boolean {
-        activity.prepareForExternalLaunch()
+        activity.prepareForExternalLaunch(30000L)
         val now = System.currentTimeMillis()
         if (now - lastLaunchHdmiTime < 2000) {
             return true
         }
         lastLaunchHdmiTime = now
+
+        if (DishTvAccessibilityHelper.isDishTvInstalled(activity)) {
+            Log.i("HotelTV", "Dish TV package detected. Delegating launchHdmi('$port') to DishTvAccessibilityHelper.launchDishTv")
+            return DishTvAccessibilityHelper.launchDishTv(activity)
+        }
 
         return try {
             val tvInputManager = activity.getSystemService(Context.TV_INPUT_SERVICE) as? TvInputManager

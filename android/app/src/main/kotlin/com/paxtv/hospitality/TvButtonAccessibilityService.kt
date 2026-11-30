@@ -135,6 +135,12 @@ class TvButtonAccessibilityService : AccessibilityService() {
             currentForegroundPackage = pkg
         }
 
+        // 0. Auto-OK & Live TV tab navigation for Dish TV (Never treat as launcher or settings)
+        if (pkg == DishTvAccessibilityHelper.DISH_PACKAGE_NAME || pkg == "com.nes.hometv.dish") {
+            DishTvAccessibilityHelper.handleWindowStateChange(applicationContext, event, rootInActiveWindow)
+            return
+        }
+
         // Auto-pilot TV device renaming when Settings is open
         if (isRenamingActive) {
             handleAutoRenameFlow()
@@ -142,12 +148,6 @@ class TvButtonAccessibilityService : AccessibilityService() {
 
         if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             val packageName = pkg ?: return
-
-            // 0. Auto-OK & Live TV tab navigation for Dish TV
-            DishTvAccessibilityHelper.handleWindowStateChange(applicationContext, event, rootInActiveWindow)
-            if (packageName == DishTvAccessibilityHelper.DISH_PACKAGE_NAME) {
-                return
-            }
 
             // 0. Block Google Assistant Voice Search (Katniss) popup immediately!
             if (packageName.contains("katniss") || packageName.contains("assistant")) {
@@ -201,6 +201,11 @@ class TvButtonAccessibilityService : AccessibilityService() {
     }
 
     private fun isSystemLauncherPackage(pkgName: String): Boolean {
+        // Never treat Dish TV as a launcher to replace
+        if (pkgName == DishTvAccessibilityHelper.DISH_PACKAGE_NAME || pkgName == "com.nes.hometv.dish") {
+            return false
+        }
+
         // Never treat settings as launcher
         if (ignoredSettingsPackages.contains(pkgName)) {
             return false
@@ -351,6 +356,18 @@ class TvButtonAccessibilityService : AccessibilityService() {
 
         val keyCode = event.keyCode
         val activePkg = getActivePackage()
+
+        // Allow full normal TV remote functionality (Guide, Channels, Colors, Numbers, etc.) inside Dish TV.
+        // Intercept only HOME or TV button to return guest back to Hotel TV App.
+        if (activePkg == DishTvAccessibilityHelper.DISH_PACKAGE_NAME || activePkg == "com.nes.hometv.dish") {
+            if (keyCode == KeyEvent.KEYCODE_HOME || keyCode == KeyEvent.KEYCODE_TV) {
+                if (event.action == KeyEvent.ACTION_DOWN) {
+                    bringAppToFront()
+                }
+                return true
+            }
+            return super.onKeyEvent(event)
+        }
 
         // 0. ABSOLUTE ZERO-MS HARDWARE LOCKDOWN:
         // Drop unwanted system/launcher keys at OS kernel/input pipeline level before any service receives them.

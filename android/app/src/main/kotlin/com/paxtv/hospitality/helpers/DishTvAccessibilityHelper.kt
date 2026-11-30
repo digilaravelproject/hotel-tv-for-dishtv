@@ -8,6 +8,8 @@ import android.os.Looper
 import android.util.Log
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import com.paxtv.hospitality.ExternalLaunchTracker
+import com.paxtv.hospitality.TvButtonAccessibilityService
 import dadb.AdbKeyPair
 import dadb.Dadb
 import java.io.File
@@ -17,8 +19,7 @@ import java.util.concurrent.Executors
  * DishTvAccessibilityHelper
  *
  * Dedicated helper managing Auto-OK, Localhost ADB (127.0.0.1:5555) integration,
- * window-state change detection (~80ms debounce), and automated Live TV tab navigation
- * for Dish TV (`com.nes.hometv.dish`).
+ * dynamic navbar inspection, and smart Live TV navigation for Dish TV (`com.nes.hometv.dish`).
  */
 object DishTvAccessibilityHelper {
 
@@ -28,7 +29,6 @@ object DishTvAccessibilityHelper {
     const val DISH_MAIN_ACTION = "com.nes.hometv.MAIN_ACTION"
     const val ADB_HOST = "127.0.0.1"
     const val ADB_PORT = 5555
-    const val WINDOW_STATE_DELAY_MS = 80L
 
     private val handler = Handler(Looper.getMainLooper())
     private val executor = Executors.newSingleThreadExecutor()
@@ -44,6 +44,21 @@ object DishTvAccessibilityHelper {
     var hasSentOkForCurrentSession: Boolean = false
         private set
 
+    @Volatile
+    private var isInspecting: Boolean = false
+
+    /**
+     * Checks if Dish TV package is installed on this device.
+     */
+    fun isDishTvInstalled(context: Context): Boolean {
+        return try {
+            context.packageManager.getPackageInfo(DISH_PACKAGE_NAME, 0)
+            true
+        } catch (_: Exception) {
+            false
+        }
+    }
+
     /**
      * Arms the Auto-OK service so the very next window-state change to Dish TV
      * triggers the automated OK click.
@@ -52,6 +67,7 @@ object DishTvAccessibilityHelper {
         Log.i(TAG, "Auto-OK armed for next Dish TV session.")
         armedFromPax = true
         hasSentOkForCurrentSession = false
+        isInspecting = false
     }
 
     /**
@@ -60,6 +76,7 @@ object DishTvAccessibilityHelper {
     fun disarm() {
         Log.d(TAG, "Auto-OK disarmed.")
         armedFromPax = false
+        isInspecting = false
     }
 
     /**
@@ -111,8 +128,8 @@ object DishTvAccessibilityHelper {
     }
 
     /**
-     * Handles window-state change accessibility events to detect when Dish TV is focused,
-     * arms/disarms, executes tab navigation if needed, and fires keycode 23 after 80ms.
+     * Handles accessibility window state and content changes to inspect Dish TV
+     * and trigger smart hybrid Live tab navigation.
      */
     fun handleWindowStateChange(
         context: Context,
@@ -121,102 +138,175 @@ object DishTvAccessibilityHelper {
     ) {
         val currentPackage = event?.packageName?.toString() ?: return
 
-        // 1. If currently in our launcher or PAX TV app, ensure armed
+        // 1. If currently in our launcher or PAX TV app, re-arm
         if (isLauncherPackage(context, currentPackage)) {
             onReturnedToLauncher()
             return
         }
 
-        // 2. Dish TV window-state change detection
-        if (currentPackage == DISH_PACKAGE_NAME &&
-            event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
-        ) {
-            // Check if Live TV tab navigation is needed (e.g. user pressed another tab or on launch)
-            autoNavigateToLiveTab(rootNode)
-
-            if (armedFromPax && !hasSentOkForCurrentSession) {
-                hasSentOkForCurrentSession = true
-                armedFromPax = false
-
-                Log.i(TAG, "Dish TV window state changed. Scheduling fast OK (keycode 23) in ${WINDOW_STATE_DELAY_MS}ms...")
-                handler.postDelayed({
-                    sendKeycode23Fast(context.applicationContext)
-                }, WINDOW_STATE_DELAY_MS)
+        // 2. Dish TV window active
+        if (currentPackage == DISH_PACKAGE_NAME) {
+            if (armedFromPax && !hasSentOkForCurrentSession && !isInspecting) {
+                startSmartInspectionLoop(context.applicationContext, rootNode)
             }
         }
     }
 
     /**
-     * Automatically navigates to the 'Live' tab if the user is on 'Home', 'Search', 'Guide', or 'Apps',
-     * or clicks the 'Live' / 'Watch live' tab button.
-     * Matches Dish TV Smart+ top navigation header: [Search, Home, Live, Guide, Apps]
+     * Smart inspection loop that retries across UI inflate phases (100ms, 300ms, 600ms, 950ms, 1400ms, 2000ms).
      */
-    fun autoNavigateToLiveTab(rootNode: AccessibilityNodeInfo?): Boolean {
+    private fun startSmartInspectionLoop(context: Context, initialNode: AccessibilityNodeInfo?) {
+        if (isInspecting) return
+        isInspecting = true
+
+        val retryDelays = longArrayOf(100L, 300L, 600L, 950L, 1400L, 2000L)
+
+        fun scheduleAttempt(index: Int) {
+            if (!armedFromPax || hasSentOkForCurrentSession) {
+                isInspecting = false
+                return
+            }
+            if (index >= retryDelays.size) {
+                Log.w(TAG, "Smart inspection reached timeout without action. Executing fallback tap to Live...")
+                // Final safety fallback: Tap standard Live tab location and send OK
+                sendKeycodeFast("cmd input tap 775 102")
+                handler.postDelayed({
+                    sendKeycode23Fast(context)
+                }, 150L)
+                hasSentOkForCurrentSession = true
+                armedFromPax = false
+                isInspecting = false
+                return
+            }
+
+            handler.postDelayed({
+                if (!armedFromPax || hasSentOkForCurrentSession) {
+                    isInspecting = false
+                    return@postDelayed
+                }
+
+                val currentService = TvButtonAccessibilityService.serviceInstance
+                val activeNode = currentService?.rootInActiveWindow ?: initialNode
+                val pkg = activeNode?.packageName?.toString() ?: ""
+                if (pkg.isNotEmpty() && pkg != DISH_PACKAGE_NAME) {
+                    isInspecting = false
+                    return@postDelayed
+                }
+
+                val handled = evaluateAndAct(context, activeNode, index)
+                if (handled) {
+                    Log.i(TAG, "Smart Live TV navigation completed at attempt $index.")
+                    hasSentOkForCurrentSession = true
+                    armedFromPax = false
+                    isInspecting = false
+                } else {
+                    scheduleAttempt(index + 1)
+                }
+            }, retryDelays[index])
+        }
+
+        scheduleAttempt(0)
+    }
+
+    /**
+     * Evaluates current window hierarchy and performs appropriate action:
+     * - Case C: Full screen TV already playing -> Do nothing, keep playback uninterrupted.
+     * - Case A: "Live" tab already focused/selected -> Send OK keycode 23.
+     * - Case B: "Live" tab visible but another tab focused -> Focus/Tap Live tab, then send OK.
+     */
+    private fun evaluateAndAct(context: Context, rootNode: AccessibilityNodeInfo?, attemptIndex: Int): Boolean {
         if (rootNode == null) return false
-        val pkg = rootNode.packageName?.toString() ?: ""
-        if (pkg != DISH_PACKAGE_NAME) return false
 
         try {
-            // Priority 1: Direct click on exact "Live" tab in the top navigation bar
-            val liveNodes = rootNode.findAccessibilityNodeInfosByText("Live")
-            for (node in liveNodes) {
-                val text = node.text?.toString()?.trim() ?: ""
-                val contentDesc = node.contentDescription?.toString()?.trim() ?: ""
-                val matchesLive = text.equals("Live", ignoreCase = true) ||
-                                  contentDesc.equals("Live", ignoreCase = true) ||
-                                  text.equals("Live TV", ignoreCase = true)
+            // Check 1: Detect Navbar presence
+            val tabListNodes = rootNode.findAccessibilityNodeInfosByViewId("com.nes.hometv.dish:id/vg_tab_list")
+            val liveNodesByText = rootNode.findAccessibilityNodeInfosByText("Live")
+            val homeNodesByText = rootNode.findAccessibilityNodeInfosByText("Home")
+            val guideNodesByText = rootNode.findAccessibilityNodeInfosByText("Guide")
+            val hasNavbar = tabListNodes.isNotEmpty() || liveNodesByText.isNotEmpty() ||
+                            homeNodesByText.isNotEmpty() || guideNodesByText.isNotEmpty()
 
-                if (matchesLive) {
+            // Check 2 (Case C): Video playing full screen with no navbar overlay
+            val videoFragmentNodes = rootNode.findAccessibilityNodeInfosByViewId("com.nes.hometv.dish:id/fragment_video")
+            val tvViewNodes = rootNode.findAccessibilityNodeInfosByViewId("com.nes.hometv.dish:id/tv_view")
+            val hasVideoSurface = videoFragmentNodes.isNotEmpty() || tvViewNodes.isNotEmpty()
+
+            if (hasVideoSurface && !hasNavbar) {
+                Log.i(TAG, "Case C: Live TV is already playing full-screen (no navbar visible). Keeping TV uninterrupted.")
+                return true
+            }
+
+            // Check 3: Locate "Live" tab in Navbar
+            var liveNode: AccessibilityNodeInfo? = null
+
+            // Priority 3a: Search by tab View ID
+            val tabNodes = rootNode.findAccessibilityNodeInfosByViewId("com.nes.hometv.dish:id/tv_tab")
+            for (node in tabNodes) {
+                val text = node.text?.toString()?.trim() ?: ""
+                val desc = node.contentDescription?.toString()?.trim() ?: ""
+                if (text.equals("Live", ignoreCase = true) || desc.equals("Live", ignoreCase = true) ||
+                    text.equals("Live TV", ignoreCase = true)) {
+                    liveNode = node
+                    break
+                }
+            }
+
+            // Priority 3b: Fallback search by text in top header region (Y: 0..380)
+            if (liveNode == null) {
+                for (node in liveNodesByText) {
                     val rect = Rect()
                     node.getBoundsInScreen(rect)
-                    // Check top header region where Search, Home, Live, Guide, Apps reside (Y: 0..380)
                     if (rect.top in 0..380) {
-                        if (!node.isSelected && !node.isFocused) {
-                            Log.i(TAG, "Found 'Live' tab (bounds: $rect). Navigating/selecting 'Live'...")
-                            var clicked = node.performAction(AccessibilityNodeInfo.ACTION_CLICK)
-                            if (!clicked) {
-                                clicked = node.performAction(AccessibilityNodeInfo.ACTION_SELECT)
-                            }
-                            if (!clicked && node.parent != null) {
-                                clicked = node.parent.performAction(AccessibilityNodeInfo.ACTION_CLICK)
-                            }
-                            if (clicked) return true
-                        } else {
-                            Log.d(TAG, "'Live' tab is already selected/focused.")
-                            return true
-                        }
+                        liveNode = node
+                        break
                     }
                 }
             }
 
-            // Priority 2: If currently on "Home" (as seen in Dish TV Smart+ header),
-            // move right to "Live" tab
-            val homeNodes = rootNode.findAccessibilityNodeInfosByText("Home")
-            for (node in homeNodes) {
-                val text = node.text?.toString()?.trim() ?: ""
-                if (text.equals("Home", ignoreCase = true)) {
-                    val rect = Rect()
-                    node.getBoundsInScreen(rect)
-                    if (rect.top in 0..380 && (node.isSelected || node.isFocused)) {
-                        Log.i(TAG, "Currently on 'Home' tab. Moving right to 'Live' tab via DPAD_RIGHT...")
-                        sendKeycodeFast("cmd input keyevent 22") // 22 = DPAD_RIGHT (from Home -> Live)
-                        return true
-                    }
-                }
-            }
+            if (liveNode != null) {
+                val rect = Rect()
+                liveNode.getBoundsInScreen(rect)
+                val isAlreadyFocused = liveNode.isFocused || liveNode.isSelected
 
-            // Priority 3: Fallback check for "Watch live" button or banner if present
-            val watchLiveNodes = rootNode.findAccessibilityNodeInfosByText("Watch live")
-            for (node in watchLiveNodes) {
-                if (node.isClickable) {
-                    Log.i(TAG, "Clicking 'Watch live' action button...")
-                    node.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+                if (isAlreadyFocused) {
+                    Log.i(TAG, "Case A: 'Live' tab is ALREADY focused/selected (bounds: $rect). Sending Keycode 23 (OK)...")
+                    sendKeycode23Fast(context)
+                    return true
+                } else {
+                    Log.i(TAG, "Case B: 'Live' tab found (bounds: $rect) but NOT focused. Moving focus to Live...")
+                    // 1. Try accessibility focus and click
+                    liveNode.performAction(AccessibilityNodeInfo.ACTION_FOCUS)
+                    liveNode.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+                    liveNode.performAction(AccessibilityNodeInfo.ACTION_SELECT)
+
+                    // 2. Direct precise ADB tap at the dynamic center of the Live tab
+                    val tapX = if (rect.width() > 0) rect.centerX() else 775
+                    val tapY = if (rect.height() > 0) rect.centerY() else 102
+                    sendKeycodeFast("cmd input tap $tapX $tapY")
+
+                    // 3. Send Keycode 23 (OK) after 150ms to activate full-screen Live TV
+                    handler.postDelayed({
+                        Log.i(TAG, "Sending Keycode 23 (OK) to start Live TV...")
+                        sendKeycode23Fast(context)
+                    }, 150L)
                     return true
                 }
             }
+
+            // If we have navbar but Live tab text isn't indexed yet, and attempt >= 3 (~950ms)
+            if (hasNavbar && attemptIndex >= 3) {
+                Log.i(TAG, "Navbar visible but Live text node unindexed. Tapping known Live coordinates (775, 102)...")
+                sendKeycodeFast("cmd input tap 775 102")
+                handler.postDelayed({
+                    sendKeycode23Fast(context)
+                }, 150L)
+                return true
+            }
+
         } catch (e: Exception) {
-            Log.w(TAG, "Error in autoNavigateToLiveTab: ${e.message}")
+            Log.w(TAG, "Error in evaluateAndAct: ${e.message}")
         }
+
         return false
     }
 
@@ -296,10 +386,11 @@ object DishTvAccessibilityHelper {
      */
     fun launchDishTv(context: Context): Boolean {
         arm()
+        ExternalLaunchTracker.notifyExternalLaunch(30000L)
         return try {
             val intent = Intent(DISH_MAIN_ACTION).apply {
                 setPackage(DISH_PACKAGE_NAME)
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
             }
             if (intent.resolveActivity(context.packageManager) != null) {
                 context.startActivity(intent)
@@ -307,7 +398,7 @@ object DishTvAccessibilityHelper {
                 true
             } else {
                 val fallbackIntent = context.packageManager.getLaunchIntentForPackage(DISH_PACKAGE_NAME)?.apply {
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
                 }
                 if (fallbackIntent != null) {
                     context.startActivity(fallbackIntent)
