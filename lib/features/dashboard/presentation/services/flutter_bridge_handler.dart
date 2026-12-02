@@ -138,6 +138,21 @@ class FlutterBridgeHandler {
               Logger.w('[Bridge] Local video scan error ($dirPath): $e');
             }
           }
+          videos.sort((a, b) {
+            final na = (a['name'] ?? '').toString();
+            final nb = (b['name'] ?? '').toString();
+            final ma = RegExp(r'^(\d+)').firstMatch(na);
+            final mb = RegExp(r'^(\d+)').firstMatch(nb);
+            if (ma != null && mb != null) {
+              final diff = int.parse(ma.group(1)!).compareTo(int.parse(mb.group(1)!));
+              if (diff != 0) return diff;
+            } else if (ma != null) {
+              return -1;
+            } else if (mb != null) {
+              return 1;
+            }
+            return na.toLowerCase().compareTo(nb.toLowerCase());
+          });
         }
         return videos;
 
@@ -218,6 +233,21 @@ class FlutterBridgeHandler {
               Logger.w('[Bridge] Local video scan error ($dirPath): $e');
             }
           }
+          videos.sort((a, b) {
+            final na = (a['name'] ?? '').toString();
+            final nb = (b['name'] ?? '').toString();
+            final ma = RegExp(r'^(\d+)').firstMatch(na);
+            final mb = RegExp(r'^(\d+)').firstMatch(nb);
+            if (ma != null && mb != null) {
+              final diff = int.parse(ma.group(1)!).compareTo(int.parse(mb.group(1)!));
+              if (diff != 0) return diff;
+            } else if (ma != null) {
+              return -1;
+            } else if (mb != null) {
+              return 1;
+            }
+            return na.toLowerCase().compareTo(nb.toLowerCase());
+          });
         }
         return videos;
 

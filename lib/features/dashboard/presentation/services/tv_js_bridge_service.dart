@@ -46,6 +46,10 @@ class TvJsBridgeService {
 (function() {
   try {
     if (window.tvAppInstance) {
+      if (window.tvAppInstance.liveTvPromoActive && typeof window.tvAppInstance.closeLiveTvPromo === 'function') {
+        window.tvAppInstance.closeLiveTvPromo();
+        return true;
+      }
       if (window.tvAppInstance.currentView !== 'home') {
         if (typeof window.tvAppInstance.goBack === 'function') {
           window.tvAppInstance.goBack();
@@ -84,6 +88,10 @@ class TvJsBridgeService {
 (function() {
   try {
     if (window.tvAppInstance) {
+      if (window.tvAppInstance.liveTvPromoActive && typeof window.tvAppInstance.closeLiveTvPromo === 'function') {
+        window.tvAppInstance.closeLiveTvPromo();
+        return false;
+      }
       var isSubView = (window.tvAppInstance.currentView !== 'home');
       var isSubMenu = (window.tvAppInstance.menuStack && window.tvAppInstance.menuStack.length > 0);
       if (isSubView || isSubMenu) {
