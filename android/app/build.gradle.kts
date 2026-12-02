@@ -18,7 +18,7 @@ if (keystorePropertiesFile.exists()) {
 }
 
 android {
-    namespace = "com.paxtv.hospitality"
+    namespace = "com.paxtv.hospitality.dishtv"
     compileSdk = 36
     ndkVersion = flutter.ndkVersion
 

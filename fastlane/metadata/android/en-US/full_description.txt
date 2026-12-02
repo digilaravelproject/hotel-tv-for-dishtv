@@ -1,0 +1,43 @@
+PAX TV Hospitality - DishTV is an intelligent, cloud-managed interactive TV launcher designed specifically for DishTV-powered luxury hotels, resorts, serviced apartments, and hospitality venues.
+
+Transform ordinary in-room guest televisions into a personalized digital concierge, high-definition entertainment hub, and interactive service portal.
+
+KEY FEATURES AND GUEST SERVICES
+
+1. Personalized Guest Welcome & Hotel Home Screen
+- Displays dynamic guest greetings, localized time, live weather, and room identifiers.
+- Showcase hotel amenities, restaurant recommendations, and daily events directly upon TV startup.
+- Cloud-managed themes with seamless brand customization.
+
+2. In-Room Guest Services & Digital Concierge
+- Interactive hotel facility showcase (Spa, Pool, Gym, Dining, Room Service, City Tours).
+- Digital food & beverage menus, concierge request shortcuts, and front desk assistance.
+- Multi-language navigation support for international travelers.
+
+3. Live TV & Premium Streaming Integration
+- High-definition Live TV channels with fast remote control channel surfing.
+- Easy access to popular streaming and entertainment apps (Netflix, Prime Video, YouTube, Disney+ Hotstar, ZEE5, Sony LIV).
+- Automatic privacy management ensuring guest credentials and viewing history are wiped upon check-out.
+
+4. Wireless Screen Casting
+- Built-in wireless mobile screen mirroring allowing guests to cast their favorite movies, music, and photos directly from Android and iOS smartphones.
+
+5. Cloud CMS & Hotel Fleet Management
+- Centralized hotel administrator dashboard to push firmware updates, announcements, and advertisements in real-time.
+- Quick setup and pairing via on-screen QR Code or remote pairing code.
+- Remote device health monitoring and diagnostic telemetry.
+
+IDEAL FOR
+- Luxury & Boutique Hotels
+- Resorts & Vacation Rentals
+- Corporate Guest Houses & Serviced Suites
+- Hospitals & VIP Healthcare Lounges
+
+ACCESSIBILITY SERVICE API DISCLOSURE
+PAX TV Hospitality uses the Android AccessibilityService API strictly to provide dedicated hotel TV launcher and kiosk navigation features:
+• Remote Control Home Button & Launcher Management: Detects when the TV remote control Home button is pressed or when the system default launcher appears in the foreground, ensuring that PAX TV Hospitality remains the active interactive guest portal on in-room televisions.
+• TV Navigation Assistance: Facilitates smooth remote control navigation across hotel services, streaming apps, dining menus, and TV amenities.
+• User Privacy Protection: PAX TV Hospitality does NOT collect, read, store, or share any personal user data, keystrokes, credentials, or sensitive information through the AccessibilityService API. The permission is utilized strictly on-device for TV window state monitoring and remote control navigation.
+
+For deployment inquiries and cloud management subscriptions, visit: https://paxtvlauncher.com
+

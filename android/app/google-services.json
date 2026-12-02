@@ -51,7 +51,7 @@
               "client_id": "901856795489-fqimic2v2bmdg4kjik87qhrhent5ohvj.apps.googleusercontent.com",
               "client_type": 2,
               "ios_info": {
-                "bundle_id": "com.paxtv.hospitality"
+                "bundle_id": "com.example.hotel"
               }
             }
           ]
@@ -60,26 +60,18 @@
     },
     {
       "client_info": {
-        "mobilesdk_app_id": "1:901856795489:android:91e53de79e3f6ca56a0320",
+        "mobilesdk_app_id": "1:901856795489:android:432c1a7de88366176a0320",
         "android_client_info": {
           "package_name": "com.paxtv.hospitality.dishtv"
         }
       },
       "oauth_client": [
         {
-          "client_id": "901856795489-05nv8oltuqjbq9qu8g57racocajkgg5b.apps.googleusercontent.com",
+          "client_id": "901856795489-m4jjuf3aiaj0cmq37a4c3oo0btf8bdmu.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
             "package_name": "com.paxtv.hospitality.dishtv",
             "certificate_hash": "18d5dadeec7779162d66a6ed7434c0cc06f68adc"
-          }
-        },
-        {
-          "client_id": "901856795489-ml2bri6k3cgcqfqmf6hbdonlueom2arc.apps.googleusercontent.com",
-          "client_type": 1,
-          "android_info": {
-            "package_name": "com.paxtv.hospitality.dishtv",
-            "certificate_hash": "5095f9afd93bc382d9b381b1ffd7ef2297383445"
           }
         },
         {
@@ -103,7 +95,7 @@
               "client_id": "901856795489-fqimic2v2bmdg4kjik87qhrhent5ohvj.apps.googleusercontent.com",
               "client_type": 2,
               "ios_info": {
-                "bundle_id": "com.paxtv.hospitality.dishtv"
+                "bundle_id": "com.example.hotel"
               }
             }
           ]

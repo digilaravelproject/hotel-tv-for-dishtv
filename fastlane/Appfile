@@ -1,0 +1,4 @@
+# PAX TV Hospitality (DishTV) - Fastlane Appfile
+json_key_file("") # Path to the Google Play service account json key file (e.g., "./play-store-key.json")
+package_name("com.paxtv.hospitality.dishtv") # Your Android package name from build.gradle.kts
+
