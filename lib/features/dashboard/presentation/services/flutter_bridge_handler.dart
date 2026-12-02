@@ -1,5 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
+import 'package:hotel/core/services/template/local_template_server.dart';
+import 'package:hotel/core/utils/logger.dart';
 import 'package:flutter/services.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:webview_flutter/webview_flutter.dart';
@@ -62,6 +65,166 @@ class FlutterBridgeHandler {
           onViewChanged?.call(view);
         }
         return true;
+
+      case 'getLocalVideos':
+        final lanUrl = SharedPrefs.getString('lan_video_server_url') ?? '';
+        final List<Map<String, dynamic>> videos = [];
+        const exts = ['.mp4', '.mkv', '.webm', '.mov', '.avi', '.m4v', '.ts'];
+        if (lanUrl.isNotEmpty) {
+          try {
+            final client = HttpClient()..connectionTimeout = const Duration(seconds: 4);
+            final base = lanUrl.endsWith('/') ? lanUrl : '$lanUrl/';
+            final req = await client.getUrl(Uri.parse('${base}videos.json'));
+            final res = await req.close();
+            if (res.statusCode == 200) {
+              final body = await res.transform(utf8.decoder).join();
+              final decoded = jsonDecode(body);
+              if (decoded is List) {
+                for (final item in decoded) {
+                  if (item is Map && item['url'] != null) {
+                    videos.add({'name': item['name'] ?? 'Video', 'url': item['url'], 'source': 'lan'});
+                  } else if (item is String) {
+                    videos.add({'name': item, 'url': '$base$item', 'source': 'lan'});
+                  }
+                }
+              }
+            } else {
+              final req2 = await client.getUrl(Uri.parse(base));
+              final res2 = await req2.close();
+              if (res2.statusCode == 200) {
+                final html = await res2.transform(utf8.decoder).join();
+                final matches = RegExp(r'href="([^"]+\.(?:mp4|mkv|webm|mov|avi|m4v|ts))"', caseSensitive: false).allMatches(html);
+                for (final m in matches) {
+                  final href = m.group(1) ?? '';
+                  if (href.isNotEmpty && !href.startsWith('?')) {
+                    final full = href.startsWith('http') ? href : '$base${href.replaceFirst(RegExp(r'^/'), '')}';
+                    videos.add({'name': Uri.decodeComponent(href.split('/').last), 'url': full, 'source': 'lan'});
+                  }
+                }
+              }
+            }
+          } catch (e) {
+            Logger.w('[Bridge] LAN video fetch failed, falling back to local: $e');
+          }
+        }
+        if (videos.isEmpty) {
+          final port = await LocalTemplateServer.port;
+          final seen = <String>{};
+          for (final dirPath in [
+            '/sdcard/Android/data/com.paxtv.hospitality.dishtv/files/HotelVideos',
+            '/sdcard/HotelVideos',
+          ]) {
+            try {
+              final dir = Directory(dirPath);
+              if (!await dir.exists() && dirPath.contains('Android/data')) {
+                await dir.create(recursive: true);
+              }
+              if (await dir.exists()) {
+                await for (final entity in dir.list(followLinks: false)) {
+                  if (entity is File) {
+                    final name = entity.uri.pathSegments.last;
+                    final lower = name.toLowerCase();
+                    if (exts.any((e) => lower.endsWith(e)) && seen.add(name)) {
+                      videos.add({
+                        'name': name,
+                        'url': 'http://127.0.0.1:$port/local-video?file=${Uri.encodeComponent(name)}',
+                        'source': 'local',
+                      });
+                    }
+                  }
+                }
+              }
+            } catch (e) {
+              Logger.w('[Bridge] Local video scan error ($dirPath): $e');
+            }
+          }
+        }
+        return videos;
+
+      case 'setLanVideoUrl':
+        final url = args.isNotEmpty ? args[0].toString().trim() : '';
+        await SharedPrefs.setString('lan_video_server_url', url);
+        return {'success': true, 'url': url};
+
+      case 'getLocalVideos':
+        final lanUrl = SharedPrefs.getString('lan_video_server_url') ?? '';
+        final List<Map<String, dynamic>> videos = [];
+        const exts = ['.mp4', '.mkv', '.webm', '.mov', '.avi', '.m4v', '.ts'];
+        if (lanUrl.isNotEmpty) {
+          try {
+            final client = HttpClient()..connectionTimeout = const Duration(seconds: 4);
+            final base = lanUrl.endsWith('/') ? lanUrl : '$lanUrl/';
+            final req = await client.getUrl(Uri.parse('${base}videos.json'));
+            final res = await req.close();
+            if (res.statusCode == 200) {
+              final body = await res.transform(utf8.decoder).join();
+              final decoded = jsonDecode(body);
+              if (decoded is List) {
+                for (final item in decoded) {
+                  if (item is Map && item['url'] != null) {
+                    videos.add({'name': item['name'] ?? 'Video', 'url': item['url'], 'source': 'lan'});
+                  } else if (item is String) {
+                    videos.add({'name': item, 'url': '$base$item', 'source': 'lan'});
+                  }
+                }
+              }
+            } else {
+              final req2 = await client.getUrl(Uri.parse(base));
+              final res2 = await req2.close();
+              if (res2.statusCode == 200) {
+                final html = await res2.transform(utf8.decoder).join();
+                final matches = RegExp(r'href="([^"]+\.(?:mp4|mkv|webm|mov|avi|m4v|ts))"', caseSensitive: false).allMatches(html);
+                for (final m in matches) {
+                  final href = m.group(1) ?? '';
+                  if (href.isNotEmpty && !href.startsWith('?')) {
+                    final full = href.startsWith('http') ? href : '$base${href.replaceFirst(RegExp(r'^/'), '')}';
+                    videos.add({'name': Uri.decodeComponent(href.split('/').last), 'url': full, 'source': 'lan'});
+                  }
+                }
+              }
+            }
+          } catch (e) {
+            Logger.w('[Bridge] LAN video fetch failed, falling back to local: $e');
+          }
+        }
+        if (videos.isEmpty) {
+          final port = await LocalTemplateServer.port;
+          final seen = <String>{};
+          for (final dirPath in [
+            '/sdcard/Android/data/com.paxtv.hospitality.dishtv/files/HotelVideos',
+            '/sdcard/HotelVideos',
+          ]) {
+            try {
+              final dir = Directory(dirPath);
+              if (!await dir.exists() && dirPath.contains('Android/data')) {
+                await dir.create(recursive: true);
+              }
+              if (await dir.exists()) {
+                await for (final entity in dir.list(followLinks: false)) {
+                  if (entity is File) {
+                    final name = entity.uri.pathSegments.last;
+                    final lower = name.toLowerCase();
+                    if (exts.any((e) => lower.endsWith(e)) && seen.add(name)) {
+                      videos.add({
+                        'name': name,
+                        'url': 'http://127.0.0.1:$port/local-video?file=${Uri.encodeComponent(name)}',
+                        'source': 'local',
+                      });
+                    }
+                  }
+                }
+              }
+            } catch (e) {
+              Logger.w('[Bridge] Local video scan error ($dirPath): $e');
+            }
+          }
+        }
+        return videos;
+
+      case 'setLanVideoUrl':
+        final url = args.isNotEmpty ? args[0].toString().trim() : '';
+        await SharedPrefs.setString('lan_video_server_url', url);
+        return {'success': true, 'url': url};
 
       case 'getInstalledApps':
       case 'getApps':

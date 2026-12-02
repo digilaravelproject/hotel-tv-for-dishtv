@@ -60,6 +60,10 @@ class LocalTemplateServer {
 
       _server!.listen((HttpRequest request) async {
         var filePath = request.uri.path;
+        if (filePath == '/local-video') {
+          await _serveLocalVideo(request);
+          return;
+        }
         if (filePath.isEmpty || filePath == '/') {
           filePath = 'index.html';
         } else {
@@ -258,7 +262,67 @@ class LocalTemplateServer {
       case '.woff': return 'font/woff';
       case '.woff2': return 'font/woff2';
       case '.ttf': return 'font/ttf';
+      case '.mp4': return 'video/mp4';
+      case '.m4v': return 'video/mp4';
+      case '.mkv': return 'video/x-matroska';
+      case '.webm': return 'video/webm';
+      case '.mov': return 'video/quicktime';
+      case '.avi': return 'video/x-msvideo';
+      case '.ts': return 'video/mp2t';
       default: return 'application/octet-stream';
+    }
+  }
+
+  static Future<void> _serveLocalVideo(HttpRequest request) async {
+    try {
+      final rawName = request.uri.queryParameters['file'] ?? '';
+      final fileName = p.basename(rawName);
+      if (fileName.isEmpty) {
+        request.response.statusCode = 400;
+        await request.response.close();
+        return;
+      }
+
+      var videoFile = File('/sdcard/Android/data/com.paxtv.hospitality.dishtv/files/HotelVideos/$fileName');
+      if (!await videoFile.exists()) {
+        videoFile = File('/sdcard/HotelVideos/$fileName');
+      }
+      if (!await videoFile.exists()) {
+        request.response.statusCode = 404;
+        await request.response.close();
+        return;
+      }
+
+      final totalLen = await videoFile.length();
+      final ext = p.extension(fileName).toLowerCase();
+      request.response.headers.contentType = ContentType.parse(_mimeType(ext));
+      request.response.headers.add('Access-Control-Allow-Origin', '*');
+      request.response.headers.add('Accept-Ranges', 'bytes');
+
+      final rangeHeader = request.headers.value(HttpHeaders.rangeHeader);
+      if (rangeHeader != null && rangeHeader.startsWith('bytes=')) {
+        final parts = rangeHeader.substring(6).split('-');
+        final start = int.tryParse(parts[0]) ?? 0;
+        final end = (parts.length > 1 && parts[1].isNotEmpty)
+            ? (int.tryParse(parts[1]) ?? (totalLen - 1)).clamp(start, totalLen - 1)
+            : (totalLen - 1);
+        final chunkLen = end - start + 1;
+
+        request.response.statusCode = HttpStatus.partialContent;
+        request.response.headers.contentLength = chunkLen;
+        request.response.headers.add('Content-Range', 'bytes $start-$end/$totalLen');
+        await videoFile.openRead(start, end + 1).pipe(request.response);
+      } else {
+        request.response.statusCode = HttpStatus.ok;
+        request.response.headers.contentLength = totalLen;
+        await videoFile.openRead().pipe(request.response);
+      }
+    } catch (e) {
+      Logger.w('[LocalServer] _serveLocalVideo error: $e');
+      try {
+        request.response.statusCode = 500;
+        await request.response.close();
+      } catch (_) {}
     }
   }
 }
