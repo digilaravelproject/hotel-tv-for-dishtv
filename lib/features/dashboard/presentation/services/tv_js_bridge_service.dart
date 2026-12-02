@@ -451,6 +451,7 @@ class TvJsBridgeService {
           // Dynamic DOM Signal Indicator: Injects live green glowing indicator for connected HDMI ports
           window._updateHdmiPortIndicators = function() {
             try {
+              if (!window.tvAppInstance || ['settings', 'admin'].indexOf(window.tvAppInstance.currentView) === -1) return;
               var portButtons = document.querySelectorAll('[id^="settings_hdmi_"]');
               if (!portButtons || portButtons.length === 0) return;
               

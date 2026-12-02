@@ -5,13 +5,19 @@ import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
 import android.view.KeyEvent
+import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
+import android.webkit.WebSettings
+import android.webkit.WebView
+import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import java.io.File
@@ -19,6 +25,7 @@ import java.io.File
 class PromoExoPlayerActivity : Activity() {
     private var player: ExoPlayer? = null
     private lateinit var playerView: PlayerView
+    private lateinit var webView: WebView
     private var channels: ArrayList<String> = arrayListOf()
     private var currentIndex: Int = 0
 
@@ -51,9 +58,24 @@ class PromoExoPlayerActivity : Activity() {
             )
         }
         root.addView(playerView)
+        webView = WebView(this).apply {
+            visibility = View.GONE
+            setBackgroundColor(Color.BLACK)
+            settings.javaScriptEnabled = true
+            settings.mediaPlaybackRequiresUserGesture = false
+            settings.domStorageEnabled = true
+            settings.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
+            webViewClient = WebViewClient()
+            layoutParams = FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+            )
+        }
+        root.addView(webView)
         setContentView(root)
 
-        player = ExoPlayer.Builder(this).build().apply {
+        val renderersFactory = DefaultRenderersFactory(this).setEnableDecoderFallback(true)
+        player = ExoPlayer.Builder(this, renderersFactory).build().apply {
             playerView.player = this
             playWhenReady = true
             addListener(object : Player.Listener {
@@ -89,6 +111,11 @@ class PromoExoPlayerActivity : Activity() {
         return Uri.fromFile(File("/sdcard/HotelVideos/$trimmed"))
     }
 
+    private fun extractYouTubeId(raw: String): String? {
+        val regex = Regex("""(?:youtube\.com/(?:watch\?v=|embed/|shorts/)|youtu\.be/)([A-Za-z0-9_-]{11})""")
+        return regex.find(raw)?.groupValues?.getOrNull(1)
+    }
+
     private fun playChannel(index: Int) {
         if (index < 0) {
             currentIndex = 0
@@ -100,7 +127,39 @@ class PromoExoPlayerActivity : Activity() {
             return
         }
         currentIndex = index
-        val uri = resolveUri(channels[index])
+        val raw = channels[index]
+        val ytId = extractYouTubeId(raw)
+        if (ytId != null) {
+            player?.stop()
+            playerView.visibility = View.GONE
+            webView.visibility = View.VISIBLE
+            val html = """
+                <!DOCTYPE html>
+                <html><body style="margin:0;padding:0;background:#000;overflow:hidden;">
+                <iframe width="100%" height="100%" style="position:fixed;inset:0;width:100vw;height:100vh;border:0;"
+                  src="https://www.youtube.com/embed/$ytId?autoplay=1&mute=0&controls=0&modestbranding=1&rel=0&playsinline=1"
+                  allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>
+                </body></html>
+            """.trimIndent()
+            webView.loadDataWithBaseURL("https://app.paxtvlauncher.com", html, "text/html", "utf-8", null)
+            return
+        }
+        webView.visibility = View.GONE
+        webView.loadUrl("about:blank")
+        playerView.visibility = View.VISIBLE
+        val trimmed = raw.trim()
+        if (trimmed.startsWith("smb://", ignoreCase = true) || trimmed.startsWith("\\\\")) {
+            val smbUrl = if (trimmed.startsWith("\\\\")) "smb:" + trimmed.replace("\\", "/") else trimmed
+            val mediaSource = ProgressiveMediaSource.Factory(SmbDataSource.Factory())
+                .createMediaSource(MediaItem.fromUri(Uri.parse(smbUrl)))
+            player?.apply {
+                setMediaSource(mediaSource)
+                prepare()
+                playWhenReady = true
+            }
+            return
+        }
+        val uri = resolveUri(raw)
         player?.apply {
             setMediaItem(MediaItem.fromUri(uri))
             prepare()
@@ -135,6 +194,7 @@ class PromoExoPlayerActivity : Activity() {
     }
 
     override fun onDestroy() {
+        webView.destroy()
         player?.release()
         player = null
         super.onDestroy()

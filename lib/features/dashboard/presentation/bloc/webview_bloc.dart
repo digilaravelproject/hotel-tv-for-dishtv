@@ -370,6 +370,7 @@ class WebViewBloc extends Bloc<WebViewEvent, WebViewState> {
       await controller.runJavaScript(r'''
         (function() {
           function patchAppsGrid() {
+            if (!window.tvAppInstance || ['apps', 'applications'].indexOf(window.tvAppInstance.currentView) === -1) return;
             var container = document.getElementById('apps-grid-container');
             if (!container) return;
 
