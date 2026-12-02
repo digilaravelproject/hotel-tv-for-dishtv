@@ -161,6 +161,20 @@ class FlutterBridgeHandler {
         await SharedPrefs.setString('lan_video_server_url', url);
         return {'success': true, 'url': url};
 
+      case 'launchPromoChannels':
+        final List<String> chList = (args.isNotEmpty && args[0] is List)
+            ? (args[0] as List).map((e) => e.toString().trim()).where((e) => e.isNotEmpty).toList()
+            : <String>[];
+        if (chList.isEmpty) return {'launchLiveTv': true};
+        try {
+          const ch = MethodChannel('com.paxtv.hospitality/device_info');
+          final bool? completed = await ch.invokeMethod<bool>('launchPromoChannels', {'channels': chList});
+          return {'launchLiveTv': completed == true};
+        } catch (e) {
+          Logger.w('[Bridge] launchPromoChannels error: $e');
+          return {'launchLiveTv': true};
+        }
+
       case 'getLocalVideos':
         final lanUrl = SharedPrefs.getString('lan_video_server_url') ?? '';
         final List<Map<String, dynamic>> videos = [];
@@ -255,6 +269,20 @@ class FlutterBridgeHandler {
         final url = args.isNotEmpty ? args[0].toString().trim() : '';
         await SharedPrefs.setString('lan_video_server_url', url);
         return {'success': true, 'url': url};
+
+      case 'launchPromoChannels':
+        final List<String> chList = (args.isNotEmpty && args[0] is List)
+            ? (args[0] as List).map((e) => e.toString().trim()).where((e) => e.isNotEmpty).toList()
+            : <String>[];
+        if (chList.isEmpty) return {'launchLiveTv': true};
+        try {
+          const ch = MethodChannel('com.paxtv.hospitality/device_info');
+          final bool? completed = await ch.invokeMethod<bool>('launchPromoChannels', {'channels': chList});
+          return {'launchLiveTv': completed == true};
+        } catch (e) {
+          Logger.w('[Bridge] launchPromoChannels error: $e');
+          return {'launchLiveTv': true};
+        }
 
       case 'getInstalledApps':
       case 'getApps':

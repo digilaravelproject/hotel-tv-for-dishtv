@@ -26,6 +26,16 @@ import kotlinx.coroutines.withContext
 
 class MainActivity : FlutterActivity() {
     private val DEVICE_INFO_CHANNEL = "com.paxtv.hospitality/device_info"
+    private var pendingPromoResult: MethodChannel.Result? = null
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == 9051) {
+            pendingPromoResult?.success(resultCode == RESULT_OK)
+            pendingPromoResult = null
+        }
+    }
+
     private val TV_CONTROL_CHANNEL = "com.paxtv.hospitality/tv_control"
     private val EMM_CONFIG_CHANNEL = "com.paxtv.hospitality/emm_config"
     private val ACCESSIBILITY_CHANNEL = "com.paxtv.hospitality/accessibility"
@@ -191,6 +201,13 @@ class MainActivity : FlutterActivity() {
                     result.success(settingsHelper.setDeviceDisplayName(name, castHelper, kioskHelper))
                 }
                 "getActualDeviceName" -> result.success(settingsHelper.getActualDeviceName())
+                "launchPromoChannels" -> {
+                    val list = call.argument<ArrayList<String>>("channels") ?: arrayListOf()
+                    pendingPromoResult = result
+                    val intent = Intent(this, PromoExoPlayerActivity::class.java)
+                    intent.putStringArrayListExtra("channels", list)
+                    startActivityForResult(intent, 9051)
+                }
                 "isDeviceOwner" -> {
                     val dpm = getSystemService(Context.DEVICE_POLICY_SERVICE) as? android.app.admin.DevicePolicyManager
                     result.success(dpm?.isDeviceOwnerApp(packageName) == true)
