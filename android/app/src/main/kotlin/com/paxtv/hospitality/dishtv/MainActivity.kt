@@ -1,4 +1,4 @@
-package com.paxtv.hospitality
+package com.paxtv.hospitality.dishtv
 
 import android.app.ActivityManager
 import android.content.Context
@@ -11,11 +11,11 @@ import android.os.Bundle
 import android.util.Log
 import android.view.KeyEvent
 import android.view.WindowManager
-import com.paxtv.hospitality.helpers.CastDiscoveryHelper
-import com.paxtv.hospitality.helpers.DishTvAccessibilityHelper
-import com.paxtv.hospitality.helpers.HdmiInputHelper
-import com.paxtv.hospitality.helpers.KioskPolicyHelper
-import com.paxtv.hospitality.helpers.SystemSettingsHelper
+import com.paxtv.hospitality.dishtv.helpers.CastDiscoveryHelper
+import com.paxtv.hospitality.dishtv.helpers.DishTvAccessibilityHelper
+import com.paxtv.hospitality.dishtv.helpers.HdmiInputHelper
+import com.paxtv.hospitality.dishtv.helpers.KioskPolicyHelper
+import com.paxtv.hospitality.dishtv.helpers.SystemSettingsHelper
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel

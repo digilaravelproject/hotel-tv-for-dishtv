@@ -1,4 +1,4 @@
-package com.paxtv.hospitality.helpers
+package com.paxtv.hospitality.dishtv.helpers
 
 import android.content.Context
 import android.content.Intent
@@ -10,7 +10,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
-import com.paxtv.hospitality.MainActivity
+import com.paxtv.hospitality.dishtv.MainActivity
 
 class CastDiscoveryHelper(private val activity: MainActivity) {
 

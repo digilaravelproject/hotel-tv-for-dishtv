@@ -1,4 +1,4 @@
-package com.paxtv.hospitality.helpers
+package com.paxtv.hospitality.dishtv.helpers
 
 import android.app.admin.DevicePolicyManager
 import android.app.role.RoleManager
@@ -10,9 +10,9 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.provider.Settings
 import android.util.Log
-import com.paxtv.hospitality.ExternalLaunchTracker
-import com.paxtv.hospitality.MainActivity
-import com.paxtv.hospitality.MyDeviceAdminReceiver
+import com.paxtv.hospitality.dishtv.ExternalLaunchTracker
+import com.paxtv.hospitality.dishtv.MainActivity
+import com.paxtv.hospitality.dishtv.MyDeviceAdminReceiver
 
 class KioskPolicyHelper(private val activity: MainActivity) {
 

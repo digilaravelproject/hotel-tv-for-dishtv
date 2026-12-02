@@ -1,4 +1,4 @@
-package com.paxtv.hospitality
+package com.paxtv.hospitality.dishtv
 
 import android.os.SystemClock
 

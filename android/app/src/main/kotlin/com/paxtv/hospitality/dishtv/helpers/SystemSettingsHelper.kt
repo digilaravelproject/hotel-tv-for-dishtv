@@ -1,4 +1,4 @@
-package com.paxtv.hospitality.helpers
+package com.paxtv.hospitality.dishtv.helpers
 
 import android.app.role.RoleManager
 import android.app.UiModeManager
@@ -21,9 +21,9 @@ import android.provider.Settings
 import android.util.Base64
 import android.util.Log
 import android.widget.Toast
-import com.paxtv.hospitality.ExternalLaunchTracker
-import com.paxtv.hospitality.MainActivity
-import com.paxtv.hospitality.TvButtonAccessibilityService
+import com.paxtv.hospitality.dishtv.ExternalLaunchTracker
+import com.paxtv.hospitality.dishtv.MainActivity
+import com.paxtv.hospitality.dishtv.TvButtonAccessibilityService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -672,7 +672,7 @@ class SystemSettingsHelper(private val activity: MainActivity) {
             if (adb != null) {
                 val pkg = activity.packageName
                 // 1. Enable accessibility service for PAX TV
-                adb.shell("settings put secure enabled_accessibility_services $pkg/com.paxtv.hospitality.TvButtonAccessibilityService")
+                adb.shell("settings put secure enabled_accessibility_services $pkg/com.paxtv.hospitality.dishtv.TvButtonAccessibilityService")
                 adb.shell("settings put secure accessibility_enabled 1")
                 // 2. Set default launcher if possible
                 try {
@@ -720,7 +720,7 @@ class SystemSettingsHelper(private val activity: MainActivity) {
                     Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
                 )
                 if (services != null) {
-                    val myService1 = "${activity.packageName}/com.paxtv.hospitality.TvButtonAccessibilityService"
+                    val myService1 = "${activity.packageName}/com.paxtv.hospitality.dishtv.TvButtonAccessibilityService"
                     val myService2 = "${activity.packageName}/.TvButtonAccessibilityService"
                     val myService3 = "${activity.packageName}/"
                     return services.contains(myService1, ignoreCase = true) ||

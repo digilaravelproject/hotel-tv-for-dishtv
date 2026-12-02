@@ -1,4 +1,4 @@
-package com.paxtv.hospitality
+package com.paxtv.hospitality.dishtv
 
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
@@ -20,7 +20,7 @@ import android.view.KeyEvent
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
-import com.paxtv.hospitality.helpers.DishTvAccessibilityHelper
+import com.paxtv.hospitality.dishtv.helpers.DishTvAccessibilityHelper
 
 class TvButtonAccessibilityService : AccessibilityService() {
 

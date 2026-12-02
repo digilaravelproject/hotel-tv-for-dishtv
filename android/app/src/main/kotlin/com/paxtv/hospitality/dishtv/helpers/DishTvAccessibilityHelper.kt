@@ -1,4 +1,4 @@
-package com.paxtv.hospitality.helpers
+package com.paxtv.hospitality.dishtv.helpers
 
 import android.content.Context
 import android.content.Intent
@@ -8,8 +8,8 @@ import android.os.Looper
 import android.util.Log
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
-import com.paxtv.hospitality.ExternalLaunchTracker
-import com.paxtv.hospitality.TvButtonAccessibilityService
+import com.paxtv.hospitality.dishtv.ExternalLaunchTracker
+import com.paxtv.hospitality.dishtv.TvButtonAccessibilityService
 import dadb.AdbKeyPair
 import dadb.Dadb
 import java.io.File
