@@ -142,6 +142,12 @@ class PromoExoPlayerActivity : Activity() {
                     }
                 }
 
+                override fun onRenderedFirstFrame() {
+                    bannerWebView.postDelayed({
+                        channels.getOrNull(currentIndex)?.let { showBanner(it) }
+                    }, 350)
+                }
+
                 override fun onPlayerError(error: PlaybackException) {
                     val ch = channels.getOrNull(currentIndex)
                     if (ch != null && !triedFallback && ch.localFallback.isNotBlank()) {
@@ -337,7 +343,7 @@ class PromoExoPlayerActivity : Activity() {
                     fill.style.transition = 'none';
                     fill.style.transform = 'scaleX(0)';
                     void fill.offsetWidth;
-                    fill.style.transition = 'transform ' + dur + 's linear';
+                    fill.style.transition = 'transform 600s linear';
                     fill.style.transform = 'scaleX(1)';
 
                     hideTimer = setTimeout(function() {
@@ -397,7 +403,6 @@ class PromoExoPlayerActivity : Activity() {
         currentIndex = index
         triedFallback = false
         val ch = channels[index]
-        showBanner(ch)
         val source = if (ch.url.isNotBlank()) ch.url else ch.localFallback
         playSource(source)
     }
@@ -408,6 +413,14 @@ class PromoExoPlayerActivity : Activity() {
             player?.stop()
             playerView.visibility = View.GONE
             webView.visibility = View.VISIBLE
+            webView.webViewClient = object : WebViewClient() {
+                override fun onPageFinished(view: WebView?, url: String?) {
+                    super.onPageFinished(view, url)
+                    bannerWebView.postDelayed({
+                        channels.getOrNull(currentIndex)?.let { showBanner(it) }
+                    }, 400)
+                }
+            }
             val html = """
                 <!DOCTYPE html>
                 <html><body style="margin:0;padding:0;background:#000;overflow:hidden;">
@@ -442,30 +455,32 @@ class PromoExoPlayerActivity : Activity() {
         }
     }
 
-    override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
-        return when (keyCode) {
-            KeyEvent.KEYCODE_DPAD_RIGHT,
-            KeyEvent.KEYCODE_DPAD_UP,
-            KeyEvent.KEYCODE_CHANNEL_UP,
-            KeyEvent.KEYCODE_MEDIA_NEXT -> {
-                playChannel(currentIndex + 1)
-                true
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (event.action == KeyEvent.ACTION_DOWN) {
+            when (event.keyCode) {
+                KeyEvent.KEYCODE_DPAD_RIGHT,
+                KeyEvent.KEYCODE_DPAD_UP,
+                KeyEvent.KEYCODE_CHANNEL_UP,
+                KeyEvent.KEYCODE_MEDIA_NEXT -> {
+                    playChannel(currentIndex + 1)
+                    return true
+                }
+                KeyEvent.KEYCODE_DPAD_LEFT,
+                KeyEvent.KEYCODE_DPAD_DOWN,
+                KeyEvent.KEYCODE_CHANNEL_DOWN,
+                KeyEvent.KEYCODE_MEDIA_PREVIOUS -> {
+                    playChannel(currentIndex - 1)
+                    return true
+                }
+                KeyEvent.KEYCODE_BACK,
+                KeyEvent.KEYCODE_HOME -> {
+                    setResult(RESULT_CANCELED)
+                    finish()
+                    return true
+                }
             }
-            KeyEvent.KEYCODE_DPAD_LEFT,
-            KeyEvent.KEYCODE_DPAD_DOWN,
-            KeyEvent.KEYCODE_CHANNEL_DOWN,
-            KeyEvent.KEYCODE_MEDIA_PREVIOUS -> {
-                playChannel(currentIndex - 1)
-                true
-            }
-            KeyEvent.KEYCODE_BACK,
-            KeyEvent.KEYCODE_HOME -> {
-                setResult(RESULT_CANCELED)
-                finish()
-                true
-            }
-            else -> super.onKeyDown(keyCode, event)
         }
+        return super.dispatchKeyEvent(event)
     }
 
     override fun onDestroy() {

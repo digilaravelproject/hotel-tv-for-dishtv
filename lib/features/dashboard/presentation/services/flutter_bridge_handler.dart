@@ -162,7 +162,12 @@ class FlutterBridgeHandler {
         return {'success': true, 'url': url};
 
       case 'launchPromoChannels':
-        final rawList = (args.isNotEmpty && args[0] is List) ? (args[0] as List) : const [];
+        final Map<String, dynamic>? payloadMap = (args.isNotEmpty && args[0] is Map)
+            ? Map<String, dynamic>.from(args[0] as Map)
+            : null;
+        final rawList = payloadMap != null
+            ? (payloadMap['channels'] is List ? payloadMap['channels'] as List : const [])
+            : ((args.isNotEmpty && args[0] is List) ? (args[0] as List) : const []);
         final List<Map<String, dynamic>> chList = [];
         for (var i = 0; i < rawList.length; i++) {
           final item = rawList[i];
@@ -190,11 +195,18 @@ class FlutterBridgeHandler {
           }
         }
         if (chList.isEmpty) return {'launchLiveTv': true};
-        final propertyName = args.length > 1 ? (args[1] ?? '').toString().trim() : '';
-        final logoUrl = args.length > 2 ? (args[2] ?? '').toString().trim() : '';
-        final bannerDisplaySeconds = args.length > 3 && args[3] is num
-            ? (args[3] as num).toInt()
-            : (args.length > 3 ? int.tryParse(args[3].toString()) ?? 5 : 5);
+        final propertyName = payloadMap != null
+            ? (payloadMap['property'] ?? payloadMap['propertyName'] ?? '').toString().trim()
+            : (args.length > 1 ? (args[1] ?? '').toString().trim() : '');
+        final logoUrl = payloadMap != null
+            ? (payloadMap['logoUrl'] ?? '').toString().trim()
+            : (args.length > 2 ? (args[2] ?? '').toString().trim() : '');
+        final dynamic rawSec = payloadMap != null
+            ? payloadMap['bannerDisplaySeconds']
+            : (args.length > 3 ? args[3] : 5);
+        final bannerDisplaySeconds = rawSec is num
+            ? rawSec.toInt()
+            : (int.tryParse((rawSec ?? '').toString()) ?? 5);
         try {
           const ch = MethodChannel('com.paxtv.hospitality/device_info');
           final bool? completed = await ch.invokeMethod<bool>('launchPromoChannels', {
@@ -305,7 +317,12 @@ class FlutterBridgeHandler {
         return {'success': true, 'url': url};
 
       case 'launchPromoChannels':
-        final rawList = (args.isNotEmpty && args[0] is List) ? (args[0] as List) : const [];
+        final Map<String, dynamic>? payloadMap = (args.isNotEmpty && args[0] is Map)
+            ? Map<String, dynamic>.from(args[0] as Map)
+            : null;
+        final rawList = payloadMap != null
+            ? (payloadMap['channels'] is List ? payloadMap['channels'] as List : const [])
+            : ((args.isNotEmpty && args[0] is List) ? (args[0] as List) : const []);
         final List<Map<String, dynamic>> chList = [];
         for (var i = 0; i < rawList.length; i++) {
           final item = rawList[i];
@@ -333,11 +350,18 @@ class FlutterBridgeHandler {
           }
         }
         if (chList.isEmpty) return {'launchLiveTv': true};
-        final propertyName = args.length > 1 ? (args[1] ?? '').toString().trim() : '';
-        final logoUrl = args.length > 2 ? (args[2] ?? '').toString().trim() : '';
-        final bannerDisplaySeconds = args.length > 3 && args[3] is num
-            ? (args[3] as num).toInt()
-            : (args.length > 3 ? int.tryParse(args[3].toString()) ?? 5 : 5);
+        final propertyName = payloadMap != null
+            ? (payloadMap['property'] ?? payloadMap['propertyName'] ?? '').toString().trim()
+            : (args.length > 1 ? (args[1] ?? '').toString().trim() : '');
+        final logoUrl = payloadMap != null
+            ? (payloadMap['logoUrl'] ?? '').toString().trim()
+            : (args.length > 2 ? (args[2] ?? '').toString().trim() : '');
+        final dynamic rawSec = payloadMap != null
+            ? payloadMap['bannerDisplaySeconds']
+            : (args.length > 3 ? args[3] : 5);
+        final bannerDisplaySeconds = rawSec is num
+            ? rawSec.toInt()
+            : (int.tryParse((rawSec ?? '').toString()) ?? 5);
         try {
           const ch = MethodChannel('com.paxtv.hospitality/device_info');
           final bool? completed = await ch.invokeMethod<bool>('launchPromoChannels', {
