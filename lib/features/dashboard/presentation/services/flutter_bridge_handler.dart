@@ -162,13 +162,47 @@ class FlutterBridgeHandler {
         return {'success': true, 'url': url};
 
       case 'launchPromoChannels':
-        final List<String> chList = (args.isNotEmpty && args[0] is List)
-            ? (args[0] as List).map((e) => e.toString().trim()).where((e) => e.isNotEmpty).toList()
-            : <String>[];
+        final rawList = (args.isNotEmpty && args[0] is List) ? (args[0] as List) : const [];
+        final List<Map<String, dynamic>> chList = [];
+        for (var i = 0; i < rawList.length; i++) {
+          final item = rawList[i];
+          if (item is Map) {
+            final url = (item['url'] ?? '').toString().trim();
+            final fallback = (item['localFallback'] ?? '').toString().trim();
+            if (url.isEmpty && fallback.isEmpty) continue;
+            chList.add({
+              'channelNo': (item['channelNo'] ?? '${i + 1}').toString(),
+              'title': (item['title'] ?? '').toString(),
+              'description': (item['description'] ?? '').toString(),
+              'url': url,
+              'localFallback': fallback,
+            });
+          } else {
+            final url = item.toString().trim();
+            if (url.isEmpty) continue;
+            chList.add({
+              'channelNo': '${i + 1}',
+              'title': '',
+              'description': '',
+              'url': url,
+              'localFallback': '',
+            });
+          }
+        }
         if (chList.isEmpty) return {'launchLiveTv': true};
+        final propertyName = args.length > 1 ? (args[1] ?? '').toString().trim() : '';
+        final logoUrl = args.length > 2 ? (args[2] ?? '').toString().trim() : '';
+        final bannerDisplaySeconds = args.length > 3 && args[3] is num
+            ? (args[3] as num).toInt()
+            : (args.length > 3 ? int.tryParse(args[3].toString()) ?? 5 : 5);
         try {
           const ch = MethodChannel('com.paxtv.hospitality/device_info');
-          final bool? completed = await ch.invokeMethod<bool>('launchPromoChannels', {'channels': chList});
+          final bool? completed = await ch.invokeMethod<bool>('launchPromoChannels', {
+            'channels': chList,
+            'propertyName': propertyName,
+            'logoUrl': logoUrl,
+            'bannerDisplaySeconds': bannerDisplaySeconds > 0 ? bannerDisplaySeconds : 5,
+          });
           return {'launchLiveTv': completed == true};
         } catch (e) {
           Logger.w('[Bridge] launchPromoChannels error: $e');
@@ -271,13 +305,47 @@ class FlutterBridgeHandler {
         return {'success': true, 'url': url};
 
       case 'launchPromoChannels':
-        final List<String> chList = (args.isNotEmpty && args[0] is List)
-            ? (args[0] as List).map((e) => e.toString().trim()).where((e) => e.isNotEmpty).toList()
-            : <String>[];
+        final rawList = (args.isNotEmpty && args[0] is List) ? (args[0] as List) : const [];
+        final List<Map<String, dynamic>> chList = [];
+        for (var i = 0; i < rawList.length; i++) {
+          final item = rawList[i];
+          if (item is Map) {
+            final url = (item['url'] ?? '').toString().trim();
+            final fallback = (item['localFallback'] ?? '').toString().trim();
+            if (url.isEmpty && fallback.isEmpty) continue;
+            chList.add({
+              'channelNo': (item['channelNo'] ?? '${i + 1}').toString(),
+              'title': (item['title'] ?? '').toString(),
+              'description': (item['description'] ?? '').toString(),
+              'url': url,
+              'localFallback': fallback,
+            });
+          } else {
+            final url = item.toString().trim();
+            if (url.isEmpty) continue;
+            chList.add({
+              'channelNo': '${i + 1}',
+              'title': '',
+              'description': '',
+              'url': url,
+              'localFallback': '',
+            });
+          }
+        }
         if (chList.isEmpty) return {'launchLiveTv': true};
+        final propertyName = args.length > 1 ? (args[1] ?? '').toString().trim() : '';
+        final logoUrl = args.length > 2 ? (args[2] ?? '').toString().trim() : '';
+        final bannerDisplaySeconds = args.length > 3 && args[3] is num
+            ? (args[3] as num).toInt()
+            : (args.length > 3 ? int.tryParse(args[3].toString()) ?? 5 : 5);
         try {
           const ch = MethodChannel('com.paxtv.hospitality/device_info');
-          final bool? completed = await ch.invokeMethod<bool>('launchPromoChannels', {'channels': chList});
+          final bool? completed = await ch.invokeMethod<bool>('launchPromoChannels', {
+            'channels': chList,
+            'propertyName': propertyName,
+            'logoUrl': logoUrl,
+            'bannerDisplaySeconds': bannerDisplaySeconds > 0 ? bannerDisplaySeconds : 5,
+          });
           return {'launchLiveTv': completed == true};
         } catch (e) {
           Logger.w('[Bridge] launchPromoChannels error: $e');

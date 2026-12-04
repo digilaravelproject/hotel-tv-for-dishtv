@@ -9,6 +9,7 @@ import jcifs.CIFSContext
 import jcifs.config.PropertyConfiguration
 import jcifs.context.BaseContext
 import jcifs.smb.NtlmPasswordAuthenticator
+import jcifs.smb.SmbFile
 import jcifs.smb.SmbRandomAccessFile
 import java.io.IOException
 import java.util.Properties
@@ -50,7 +51,15 @@ class SmbDataSource : BaseDataSource(/* isNetwork = */ true) {
             rawUrl
         }
 
-        val raf = SmbRandomAccessFile(cleanUrl, "r", ctx)
+        val raf = try {
+            SmbRandomAccessFile(SmbFile(cleanUrl, ctx), "r")
+        } catch (e: Exception) {
+            if (userInfo.isNullOrEmpty()) {
+                SmbRandomAccessFile(SmbFile(cleanUrl, baseCtx.withAnonymousCredentials()), "r")
+            } else {
+                throw e
+            }
+        }
         val totalLen = raf.length()
         if (dataSpec.position > totalLen) {
             raf.close()

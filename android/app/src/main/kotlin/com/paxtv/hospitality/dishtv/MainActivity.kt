@@ -202,10 +202,39 @@ class MainActivity : FlutterActivity() {
                 }
                 "getActualDeviceName" -> result.success(settingsHelper.getActualDeviceName())
                 "launchPromoChannels" -> {
-                    val list = call.argument<ArrayList<String>>("channels") ?: arrayListOf()
+                    val rawChannels = call.argument<List<Any>>("channels") ?: emptyList()
+                    val jsonArray = org.json.JSONArray()
+                    rawChannels.forEachIndexed { idx, item ->
+                        when (item) {
+                            is Map<*, *> -> {
+                                val obj = org.json.JSONObject()
+                                obj.put("channelNo", item["channelNo"]?.toString() ?: "${idx + 1}")
+                                obj.put("title", item["title"]?.toString() ?: "")
+                                obj.put("description", item["description"]?.toString() ?: "")
+                                obj.put("url", item["url"]?.toString() ?: "")
+                                obj.put("localFallback", item["localFallback"]?.toString() ?: "")
+                                jsonArray.put(obj)
+                            }
+                            is String -> {
+                                val obj = org.json.JSONObject()
+                                obj.put("channelNo", "${idx + 1}")
+                                obj.put("title", "")
+                                obj.put("description", "")
+                                obj.put("url", item)
+                                obj.put("localFallback", "")
+                                jsonArray.put(obj)
+                            }
+                        }
+                    }
+                    val propertyName = call.argument<String>("propertyName") ?: ""
+                    val logoUrl = call.argument<String>("logoUrl") ?: ""
+                    val bannerDisplaySeconds = call.argument<Number>("bannerDisplaySeconds")?.toInt() ?: 5
                     pendingPromoResult = result
                     val intent = Intent(this, PromoExoPlayerActivity::class.java)
-                    intent.putStringArrayListExtra("channels", list)
+                    intent.putExtra("channelsJson", jsonArray.toString())
+                    intent.putExtra("propertyName", propertyName)
+                    intent.putExtra("logoUrl", logoUrl)
+                    intent.putExtra("bannerDisplaySeconds", if (bannerDisplaySeconds > 0) bannerDisplaySeconds else 5)
                     startActivityForResult(intent, 9051)
                 }
                 "isDeviceOwner" -> {
