@@ -78,6 +78,20 @@ class MainActivity : FlutterActivity() {
         instance = this
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         kioskHelper.setupDeviceOwnerLock()
+        ensureStoragePermissionViaDadb()
+    }
+
+    private fun ensureStoragePermissionViaDadb() {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R &&
+            !android.os.Environment.isExternalStorageManager()
+        ) {
+            Thread {
+                try {
+                    val adb = DishTvAccessibilityHelper.ensureAdbConnected(applicationContext)
+                    adb?.shell("appops set $packageName MANAGE_EXTERNAL_STORAGE allow")
+                } catch (_: Throwable) {}
+            }.start()
+        }
     }
 
     override fun onResume() {
